@@ -305,7 +305,7 @@
 						<input name="amount_involved" value="<?=old_value('amount_involved')?>" type="number" step="0.01" class="form-control" id="amount_involved" placeholder="Enter amount">
 					</label>
 				<?php else: ?>
-					<label class="input-group js-side-receive" id="amountInvolvedReceiveWrap" data-bs-toggle="modal" data-bs-target="#cashPickupDenosModal" style="display:none;">
+					<label class="input-group js-side-receive" id="amountInvolvedReceiveWrap" data-bs-toggle="modal" data-bs-target="#cashPickupDenosModal" data-currency-expected-input="#amount_involved" style="display:none;">
 						<i class="fa-solid fa-calculator input-group-text text-warning"></i>
 						<input name="amount_involved" value="<?=old_value('amount_involved')?>" type="number" step="0.01" class="form-control" id="amount_involved" placeholder="System generated" readonly>
 					</label>
@@ -593,7 +593,7 @@
 					<div class="input-group-text">GH₵</div>
 					<?php $paidOutDefault = strtoupper((string)(old_value('payment_method') ?? '')) === 'TRANSFER' ? old_value('amount_paid_out') : ''; ?>
 					<input name="amount_paid_out" value="<?=esc($paidOutDefault)?>" type="number" step="0.01" class="form-control" id="amount_paid_out" placeholder="0.00">
-					<button type="button" class="btn btn-outline-warning" id="payDenosBtn" data-bs-toggle="modal" data-bs-target="#cashPickupDenosOutModal" title="Cash calculator" style="display:none;">
+					<button type="button" class="btn btn-outline-warning" id="payDenosBtn" data-bs-toggle="modal" data-bs-target="#cashPickupDenosOutModal" data-currency-expected-input="#amount_paid_out" title="Cash calculator" style="display:none;">
 						<i class="fa-solid fa-calculator"></i>
 					</button>
 				</div>
@@ -1049,7 +1049,10 @@
 					customerPhotoFieldWrap.style.display = showCustomerPhoto ? '' : 'none';
 				}
 				if(idcardPhotoFieldWrap){
-					idcardPhotoFieldWrap.style.display = (s === 'pay' || (s === 'receive' && isManagerOrAdmin && !newCustomer)) ? '' : 'none';
+					idcardPhotoFieldWrap.style.display = s === 'pay' ? '' : 'none';
+				}
+				if(idcardPhotoInput){
+					idcardPhotoInput.disabled = s !== 'pay';
 				}
 				const payoutTransferWrap = document.getElementById('payoutTransferAsWrap');
 				const transferAsEl = document.getElementById('payout_transfer_as');

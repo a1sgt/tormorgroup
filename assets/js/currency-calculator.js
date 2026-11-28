@@ -327,6 +327,13 @@
     const form = trigger?.closest('form');
     const currency = getModalCurrency(modal);
     if (form) {
+      const expectedSelector = trigger?.dataset.currencyExpectedInput || modal.dataset.currencyExpectedInput;
+      if (expectedSelector) {
+        const expectedField = form.querySelector(expectedSelector);
+        const expectedValue = parseAmount(expectedField?.value);
+        if (expectedValue !== null) return { element: expectedField, amount: expectedValue };
+      }
+
       const payableField = form.querySelector(
         'input[name="amount_paid"], input#amount_paid, input[name="amount_payable"], input#amount_payable, input[name="payable_amount"], input#payable_amount'
       );
