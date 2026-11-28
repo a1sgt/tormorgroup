@@ -113,8 +113,6 @@
 	$payouts = [];
 	$approvalTimeline = [];
 	$approvalTimelineError = '';
-	$pendingPayoutApproverName = '';
-	$pendingPayoutApprovalDate = '';
 	$alreadyPaid = 0.0;
 	$pendingReserved = 0.0;
 	$pendingParts = 0;
@@ -452,34 +450,6 @@
 			}
 			if ($isCreditPayout) {
 				$timelineDb = new \Core\Database;
-				$creditPayoutRows = $timelineDb->query(
-					"SELECT p.id, p.date_created, p.created_by, p.confirmed_by, p.amount_paid_out,
-					        p.pickup_charge, p.approval_status, p.approval_assigned_to, p.approved_by,
-					        p.approved_at, p.date_updated, p.denial_reason,
-					        creator.first_name AS payout_creator_first_name,
-					        creator.last_name AS payout_creator_last_name,
-					        approver.first_name AS payout_approver_first_name,
-					        approver.last_name AS payout_approver_last_name,
-					        payout_assignee.first_name AS payout_assignee_first_name,
-					        payout_assignee.last_name AS payout_assignee_last_name
-					 FROM cashpickups p
-					 LEFT JOIN users creator ON creator.id = p.created_by
-					 LEFT JOIN users approver ON approver.id = p.approved_by
-					 LEFT JOIN users payout_assignee ON payout_assignee.id = p.approval_assigned_to
-					 WHERE (p.deleted IS NULL OR p.deleted = 0)
-					 AND LOWER(p.transaction_side) = 'pay'
-					 AND p.receive_id = :timeline_receive_id
-					 ORDER BY p.date_created ASC, p.id ASC",
-					['timeline_receive_id' => (int)($row->id ?? 0)]
-				);
-				$creditPayoutRowsLoaded = !$timelineDb->has_error;
-				if (!$creditPayoutRowsLoaded) {
-					$approvalTimelineError = 'Unable to load payout timeline records.';
-					error_log('[cashpickup] ' . $approvalTimelineError . ' Receive #' . (int)($row->id ?? 0));
-					$creditPayoutRows = [];
-				} elseif ($creditPayoutRows === false) {
-					$creditPayoutRows = [];
-				}
 				$acknowledgementRows = [];
 				try {
 					$acknowledgementRows = $timelineDb->query(
@@ -509,7 +479,7 @@
 					$createdByLabel = $creatorId > 0 ? 'User #' . $creatorId : 'Unknown';
 				}
 				$approvalTimeline[] = [
-					'title' => 'Credit payout initiated',
+					'title' => 'Credit request initiated',
 					'detail' => 'Request #' . (int)($row->id ?? 0) . ' · GH₵ ' . number_format((float)($row->amount_involved ?? 0), 2),
 					'actor' => $createdByLabel,
 					'timestamp' => (string)($row->date_created ?? ''),
@@ -547,7 +517,7 @@
 					$approvalTimeline[] = [
 						'title' => 'Higher-role acknowledgement',
 						'detail' => in_array($approvalStatus, ['denied','reversed'], true)
-							? 'The request did not proceed to payout.'
+							? 'The receive request did not proceed.'
 							: 'Waiting for the assigned higher-role approver.',
 						'actor' => '',
 						'timestamp' => '',
@@ -555,94 +525,6 @@
 					];
 				}
 
-				foreach (($creditPayoutRows ?: []) as $creditPayoutRow) {
-					$payoutId = (int)($creditPayoutRow->id ?? 0);
-					$payoutApproval = strtolower(trim((string)($creditPayoutRow->approval_status ?? 'pending')));
-					if ($payoutApproval === '') {
-						$payoutApproval = 'pending';
-					}
-					$payoutCreatedBy = trim(
-						(string)($creditPayoutRow->payout_creator_first_name ?? '') . ' '
-						. (string)($creditPayoutRow->payout_creator_last_name ?? '')
-					);
-					if ($payoutCreatedBy === '') {
-						$createdById = (int)($creditPayoutRow->created_by ?? 0);
-						$payoutCreatedBy = $createdById > 0 ? 'User #' . $createdById : 'Agent';
-					}
-					$payoutAmount = (float)($creditPayoutRow->amount_paid_out ?? 0)
-						+ (float)($creditPayoutRow->pickup_charge ?? 0);
-					$isPayoutSubmitted = trim((string)($creditPayoutRow->confirmed_by ?? '')) !== ''
-						&& (float)($creditPayoutRow->amount_paid_out ?? 0) > 0;
-					$approvalAssignee = trim(
-						(string)($creditPayoutRow->payout_assignee_first_name ?? '') . ' '
-						. (string)($creditPayoutRow->payout_assignee_last_name ?? '')
-					);
-					if ($approvalAssignee === '' && (int)($creditPayoutRow->approval_assigned_to ?? 0) > 0) {
-						$approvalAssignee = 'User #' . (int)$creditPayoutRow->approval_assigned_to;
-					}
-					if ($payoutApproval === 'pending' && $isPayoutSubmitted) {
-						if ($pendingPayoutApproverName === '') {
-							$pendingPayoutApproverName = $approvalAssignee;
-						}
-						if ($pendingPayoutApprovalDate === '') {
-							$pendingPayoutApprovalDate = (string)($creditPayoutRow->date_created ?? '');
-						}
-					}
-					$approvalTimeline[] = [
-						'title' => $isPayoutSubmitted ? 'Momo agent completed payout' : 'Payout entered',
-						'detail' => 'Payout #' . $payoutId . ' · GH₵ ' . number_format($payoutAmount, 2)
-							. ($approvalAssignee !== '' ? ' · Approver: ' . $approvalAssignee : ''),
-						'actor' => $payoutCreatedBy,
-						'timestamp' => (string)($creditPayoutRow->date_created ?? ''),
-						'status' => $isPayoutSubmitted ? 'complete' : 'pending',
-					];
-
-					if ($payoutApproval === 'approved') {
-						$payoutApprover = trim(
-							(string)($creditPayoutRow->payout_approver_first_name ?? '') . ' '
-							. (string)($creditPayoutRow->payout_approver_last_name ?? '')
-						);
-						if ($payoutApprover === '') {
-							$approverId = (int)($creditPayoutRow->approved_by ?? 0);
-							$payoutApprover = $approverId > 0 ? 'User #' . $approverId : 'Approver';
-						}
-						$approvalTimeline[] = [
-							'title' => 'Approver approved payout',
-							'detail' => 'Payout #' . $payoutId . ' received its final approval.',
-							'actor' => $payoutApprover,
-							'timestamp' => (string)($creditPayoutRow->approved_at ?? $creditPayoutRow->date_updated ?? ''),
-							'status' => 'complete',
-						];
-					} else {
-						$approvalTimeline[] = [
-							'title' => $payoutApproval === 'denied' ? 'Payout was not approved' : 'Final approver review',
-							'detail' => $payoutApproval === 'denied'
-								? trim((string)($creditPayoutRow->denial_reason ?? 'Payout was rejected.'))
-								: ($approvalAssignee !== '' ? 'Awaiting ' . $approvalAssignee . '.' : 'Awaiting the selected approver.'),
-							'actor' => '',
-							'timestamp' => '',
-							'status' => $payoutApproval === 'denied' ? 'denied' : 'pending',
-						];
-					}
-				}
-
-				if (empty($creditPayoutRows) && $creditPayoutRowsLoaded) {
-					$approvalTimeline[] = [
-						'title' => 'Momo agent payout',
-						'detail' => 'Waiting for the assigned agent to complete the payout and select an approver.',
-						'actor' => '',
-						'timestamp' => '',
-						'status' => $approvalStatus === 'acknowledged' || $approvalStatus === 'approved' ? 'pending' : 'not-applicable',
-					];
-				} elseif (!$creditPayoutRowsLoaded) {
-					$approvalTimeline[] = [
-						'title' => 'Payout records',
-						'detail' => 'Unable to confirm payout activity.',
-						'actor' => '',
-						'timestamp' => '',
-						'status' => 'unavailable',
-					];
-				}
 				usort($approvalTimeline, static function(array $left, array $right): int {
 					$leftTime = strtotime((string)($left['timestamp'] ?? '')) ?: PHP_INT_MAX;
 					$rightTime = strtotime((string)($right['timestamp'] ?? '')) ?: PHP_INT_MAX;
@@ -743,8 +625,8 @@
 				$displayApprovalStatus = 'pending';
 				$displayApprovalText = 'Awaiting higher-role approval';
 			} elseif ($isCreditPayout && $approvalStatus === 'acknowledged') {
-				$displayApprovalStatus = 'pending';
-				$displayApprovalText = $pendingParts > 0 ? 'Awaiting final approval' : 'Awaiting agent payout';
+				$displayApprovalStatus = 'approved';
+				$displayApprovalText = 'Higher-role approved';
 			}
 			if (function_exists('CashpickupTransferAllocation\\get_transfer_allocation')) {
 				$allocation = \CashpickupTransferAllocation\get_transfer_allocation($dbP, (int)($row->id ?? 0), (int)$assignedId);
@@ -864,12 +746,6 @@
 		if ($pairId > 0) {
 			$timelineIds[] = $pairId;
 		}
-		foreach ((is_array($payouts) ? $payouts : []) as $payoutRow) {
-			$payoutId = (int)($payoutRow->id ?? 0);
-			if ($payoutId > 0) {
-				$timelineIds[] = $payoutId;
-			}
-		}
 		$timelineIds = array_values(array_unique(array_filter($timelineIds, static function(int $id): bool {
 			return $id > 0;
 		})));
@@ -897,11 +773,12 @@
 				}
 				foreach (is_array($activityRows) ? $activityRows : [] as $activityRow) {
 					$description = trim((string)($activityRow->description ?? ''));
+					$action = strtolower(trim((string)($activityRow->action ?? '')));
 					$matchedId = 0;
 					foreach ($timelineIds as $timelineId) {
 						$idPattern = preg_quote((string)$timelineId, '/');
 						$entityReference = preg_match('/(?:cashpickup\s+)?(?:transaction(?:\(s\))?(?:\s+pair)?|payout|withdrawal|funds\s+transfer)\s+#\s*' . $idPattern . '(?!\d)/i', $description) === 1;
-						$batchCancellationReference = strtolower(trim((string)($activityRow->action ?? ''))) === 'cancelled'
+						$batchCancellationReference = $action === 'cancelled'
 							&& preg_match('/^cashpickup\s+transaction\(s\)\s+#\d+(?:\s*,\s*#\d+)*\s+cancelled\b/i', $description) === 1
 							&& preg_match('/(?:^|,\s*)#' . $idPattern . '(?!\d)/i', $description) === 1;
 						if ($entityReference || $batchCancellationReference) {
@@ -912,8 +789,15 @@
 					if ($matchedId <= 0) {
 						continue;
 					}
+					if ($side === 'receive'
+						&& !in_array($action, ['approved', 'acknowledged', 'denied', 'cancelled', 'deleted', 'transfer submitted'], true)) {
+						continue;
+					}
+					if ($side === 'receive' && $action === 'cancelled' && stripos($description, 'payout assignment') !== false) {
+						continue;
+					}
 					$timelineActivities[] = [
-						'action' => strtolower(trim((string)($activityRow->action ?? ''))),
+						'action' => $action,
 						'actor' => trim((string)($activityRow->user_name ?? '')),
 						'detail' => $description,
 						'timestamp' => trim((string)($activityRow->date_created ?? '')),
@@ -940,7 +824,7 @@
 			$creatorId = (int)($row->created_by ?? 0);
 			$creatorLabel = $creatorId > 0 ? 'User #' . $creatorId : '';
 		}
-		$creationTitle = $side === 'receive' ? 'Cash pickup received' : 'Payout recorded';
+		$creationTitle = $side === 'receive' ? 'Cash pickup received' : 'Payout submitted';
 		if (($creationActivity['action'] ?? '') === 'withdrawal submitted') {
 			$creationTitle = 'Customer withdrawal submitted';
 		} elseif (($creationActivity['action'] ?? '') === 'transfer submitted') {
@@ -956,38 +840,6 @@
 			'status' => 'complete',
 		];
 
-		foreach ((is_array($payouts) ? $payouts : []) as $payoutRow) {
-			$payoutId = (int)($payoutRow->id ?? 0);
-			if ($payoutId <= 0) {
-				continue;
-			}
-			$hasPayoutCreationActivity = false;
-			foreach ($timelineActivities as $activity) {
-				if ((int)$activity['matched_id'] === $payoutId && $activity['action'] === 'added') {
-					$hasPayoutCreationActivity = true;
-					break;
-				}
-			}
-			if ($hasPayoutCreationActivity) {
-				continue;
-			}
-			$payoutStatus = strtolower(trim((string)($payoutRow->approval_status ?? 'pending')));
-			$payoutAmount = (float)($payoutRow->amount_paid_out ?? 0);
-			if ($payoutAmount <= 0) {
-				$payoutAmount = (float)($payoutRow->amount_requested ?? 0);
-			}
-			$payoutStatusLabel = in_array($payoutStatus, ['approved', 'denied', 'cancelled', 'canceled'], true)
-				? $payoutStatus
-				: 'pending';
-			$approvalTimeline[] = [
-				'title' => 'Payout #' . $payoutId . ' recorded',
-				'detail' => 'Payout amount: GH₵ ' . number_format($payoutAmount, 2),
-				'actor' => '',
-				'timestamp' => (string)($payoutRow->date_created ?? ''),
-				'status' => in_array($payoutStatusLabel, ['canceled', 'cancelled'], true) ? 'cancelled' : $payoutStatusLabel,
-			];
-		}
-
 		$hasCurrentApprovalActivity = false;
 		foreach ($timelineActivities as $activity) {
 			if (in_array((int)$activity['matched_id'], $mainTimelineIds, true)
@@ -1000,7 +852,6 @@
 			}
 			$action = (string)$activity['action'];
 			$actionTitles = [
-				'added' => 'Payout recorded',
 				'approved' => 'Approved',
 				'acknowledged' => 'Higher-role approval completed',
 				'denied' => 'Not approved',
@@ -1063,15 +914,6 @@
 			}
 		}
 
-		if ($side === 'receive' && (float)$remaining_balance > 0.00001) {
-			$approvalTimeline[] = [
-				'title' => 'Payout progress',
-				'detail' => 'GH₵ ' . number_format((float)$remaining_balance, 2) . ' remains to be paid out.',
-				'actor' => '',
-				'timestamp' => '',
-				'status' => 'pending',
-			];
-		}
 		usort($approvalTimeline, static function(array $left, array $right): int {
 			$leftTime = strtotime((string)($left['timestamp'] ?? '')) ?: PHP_INT_MAX;
 			$rightTime = strtotime((string)($right['timestamp'] ?? '')) ?: PHP_INT_MAX;
@@ -1098,6 +940,23 @@
 	.cashpickup-payout-view-modal .modal-title-icon{display:grid;width:2.6rem;height:2.6rem;place-items:center;border:1px solid rgba(255,255,255,.25);border-radius:.8rem;background:rgba(255,255,255,.12)}
 	.cashpickup-payout-view-modal .modal-header .btn-close{filter:invert(1);opacity:.85}
 	.cashpickup-payout-view-modal .modal-body{padding:clamp(1rem,2.5vw,1.75rem);background:var(--bs-tertiary-bg)}
+	.cashpickup-approval-timeline{padding:clamp(.85rem,2vw,1.25rem);border:1px solid var(--bs-border-color);border-radius:1rem;background:var(--bs-tertiary-bg)}
+	.cashpickup-timeline{display:grid;gap:.15rem;margin:0;padding:0;list-style:none}
+	.cashpickup-timeline__step{--timeline-accent:var(--bs-secondary);position:relative;padding:.15rem 0 1rem 2.7rem}
+	.cashpickup-timeline__step::before{position:absolute;top:1.55rem;bottom:-.05rem;left:.88rem;width:2px;background:var(--timeline-accent);opacity:.48;content:""}
+	.cashpickup-timeline__step:last-child{padding-bottom:.15rem}
+	.cashpickup-timeline__step:last-child::before{display:none}
+	.cashpickup-timeline__step--complete{--timeline-accent:var(--bs-success)}
+	.cashpickup-timeline__step--pending{--timeline-accent:var(--bs-warning)}
+	.cashpickup-timeline__step--denied{--timeline-accent:var(--bs-danger)}
+	.cashpickup-timeline__step--cancelled,.cashpickup-timeline__step--deleted{--timeline-accent:var(--bs-secondary)}
+	.cashpickup-timeline__step--unavailable{--timeline-accent:var(--bs-info)}
+	.cashpickup-timeline__marker{position:absolute;top:.2rem;left:.2rem;display:grid;width:1.4rem;height:1.4rem;place-items:center;border:2px solid var(--bs-body-bg);border-radius:50%;background:var(--timeline-accent);color:#fff;font-size:.62rem;box-shadow:0 0 0 3px color-mix(in srgb,var(--timeline-accent) 18%,transparent)}
+	.cashpickup-timeline__card{padding:.8rem 1rem;border:1px solid var(--bs-border-color);border-left:4px solid var(--timeline-accent);border-radius:.8rem;background:var(--bs-body-bg);box-shadow:0 .25rem .8rem rgba(15,23,42,.06);transition:box-shadow .18s ease,transform .18s ease}
+	.cashpickup-timeline__card:hover{transform:translateY(-1px);box-shadow:0 .5rem 1.2rem rgba(15,23,42,.1)}
+	.cashpickup-timeline__detail{overflow-wrap:anywhere}
+	.cashpickup-timeline__meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem .8rem;margin-top:.65rem}
+	@media(max-width:575.98px){.cashpickup-timeline__step{padding-left:2.25rem}.cashpickup-timeline__step::before{left:.68rem}.cashpickup-timeline__marker{left:0}.cashpickup-timeline__card{padding:.75rem}}
 	.cashpickup-payout-view-modal .modal-footer{padding:.85rem 1.35rem;background:#fff}
 	.cashpickup-modal-loading{display:grid;min-height:280px;place-items:center}
 	.cashpickup-modal-loading-card{max-width:22rem;text-align:center}
@@ -1637,68 +1496,6 @@
 					</div>
 				<?php endif; ?>
 
-				<?php if(!empty($approvalTimeline)): ?>
-					<hr class="my-3">
-					<section class="cashpickup-approval-timeline" aria-labelledby="cashpickupApprovalTimelineHeading">
-						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-							<div>
-								<h5 id="cashpickupApprovalTimelineHeading" class="fw-bold mb-1"><?=$isCreditPayout ? 'Credit payout timeline' : 'Transaction timeline'?></h5>
-								<div class="small text-body-secondary"><?=$isCreditPayout
-									? "Track higher-role approval, agent payout, and the final approver's decision."
-									: 'Review recorded transaction, approval, assignment, and payout activity in chronological order.'?></div>
-							</div>
-							<span class="badge rounded-pill text-bg-light border"><?=count($approvalTimeline)?> workflow step<?=count($approvalTimeline) === 1 ? '' : 's'?></span>
-						</div>
-						<?php if($approvalTimelineError !== ''): ?>
-							<div class="alert alert-warning py-2 small" role="status"><?=esc($approvalTimelineError)?></div>
-						<?php endif; ?>
-						<ol class="list-unstyled mb-0">
-							<?php foreach($approvalTimeline as $timelineIndex => $timelineStep): ?>
-								<?php
-									$timelineStatus = (string)($timelineStep['status'] ?? 'pending');
-									$timelineBadgeClass = $timelineStatus === 'complete'
-										? 'text-bg-success'
-										: ($timelineStatus === 'denied'
-											? 'text-bg-danger'
-											: (in_array($timelineStatus, ['pending'], true)
-												? 'text-bg-warning'
-												: 'text-bg-secondary'));
-									$timelineStatusLabel = [
-										'complete' => 'Completed',
-										'pending' => 'Pending',
-										'denied' => 'Not approved',
-										'cancelled' => 'Cancelled',
-										'deleted' => 'Deleted',
-										'unavailable' => 'Unavailable',
-										'not-recorded' => 'Not recorded',
-										'not-applicable' => 'Not reached',
-									][$timelineStatus] ?? ucfirst($timelineStatus);
-									$timelineTimestamp = trim((string)($timelineStep['timestamp'] ?? ''));
-									$timelineTimeLabel = $timelineTimestamp !== ''
-										? (get_date_time($timelineTimestamp) ?: $timelineTimestamp)
-										: ($timelineStatus === 'pending' ? 'Awaiting action' : ($timelineStatus === 'not-applicable' ? 'Not required' : 'No timestamp recorded'));
-								?>
-								<li class="position-relative border-start border-2 ps-3 pb-3 <?=$timelineIndex === array_key_last($approvalTimeline) ? 'border-transparent pb-0' : ''?>">
-									<span class="position-absolute top-0 start-0 translate-middle rounded-circle border border-2 border-body bg-body" style="width:.75rem;height:.75rem" aria-hidden="true"></span>
-									<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-										<div class="min-w-0">
-											<div class="fw-semibold"><?=esc((string)($timelineStep['title'] ?? 'Workflow update'))?></div>
-											<div class="small text-body-secondary"><?=esc((string)($timelineStep['detail'] ?? ''))?></div>
-											<?php if(trim((string)($timelineStep['actor'] ?? '')) !== ''): ?>
-												<div class="small text-body-secondary mt-1">By <?=esc((string)$timelineStep['actor'])?></div>
-											<?php endif; ?>
-										</div>
-										<div class="d-flex flex-column align-items-end gap-1">
-											<span class="badge rounded-pill <?=$timelineBadgeClass?>"><?=esc($timelineStatusLabel)?></span>
-											<span class="small text-body-secondary"><?=esc($timelineTimeLabel)?></span>
-										</div>
-									</div>
-								</li>
-							<?php endforeach; ?>
-						</ol>
-					</section>
-				<?php endif; ?>
-
 				<?php if(!empty($payouts) && is_array($payouts)): ?>
 					<hr class="my-3">
 					<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
@@ -1896,6 +1693,82 @@
 			</div>
 		<?php endif; ?>
 
+		<?php if(!empty($approvalTimeline)): ?>
+			<hr class="my-3">
+			<section class="cashpickup-approval-timeline" aria-labelledby="cashpickupApprovalTimelineHeading">
+				<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+					<div>
+						<h5 id="cashpickupApprovalTimelineHeading" class="fw-bold mb-1"><?=$side === 'receive' ? 'Receive timeline' : 'Payout timeline'?></h5>
+						<div class="small text-body-secondary"><?=$side === 'receive'
+							? 'Track this receive record through its approval decision. Payouts have separate records and timelines.'
+							: 'Track this standalone payout from submission through its approval decision.'?></div>
+					</div>
+					<span class="badge rounded-pill text-bg-light border"><?=count($approvalTimeline)?> workflow step<?=count($approvalTimeline) === 1 ? '' : 's'?></span>
+				</div>
+				<?php if($approvalTimelineError !== ''): ?>
+					<div class="alert alert-warning py-2 small" role="status"><?=esc($approvalTimelineError)?></div>
+				<?php endif; ?>
+				<ol class="list-unstyled mb-0">
+					<?php foreach($approvalTimeline as $timelineIndex => $timelineStep): ?>
+						<?php
+							$timelineStatus = (string)($timelineStep['status'] ?? 'pending');
+							$timelineStatusClass = in_array($timelineStatus, ['complete','pending','denied','cancelled','deleted','unavailable'], true)
+								? $timelineStatus
+								: 'neutral';
+							$timelineBadgeClass = match ($timelineStatus) {
+								'complete' => 'text-bg-success',
+								'pending' => 'text-bg-warning text-dark',
+								'denied' => 'text-bg-danger',
+								'cancelled', 'deleted' => 'text-bg-secondary',
+								default => 'text-bg-light border text-body-secondary',
+							};
+							$timelineIconClass = match ($timelineStatus) {
+								'complete' => 'fa-check',
+								'pending' => 'fa-clock',
+								'denied' => 'fa-xmark',
+								'cancelled' => 'fa-ban',
+								'deleted' => 'fa-trash',
+								'unavailable' => 'fa-triangle-exclamation',
+								default => 'fa-circle-dot',
+							};
+							$timelineStatusLabel = [
+								'complete' => 'Completed',
+								'pending' => 'Pending',
+								'denied' => 'Not approved',
+								'cancelled' => 'Cancelled',
+								'deleted' => 'Deleted',
+								'unavailable' => 'Unavailable',
+								'not-recorded' => 'Not recorded',
+								'not-applicable' => 'Not reached',
+							][$timelineStatus] ?? ucfirst($timelineStatus);
+							$timelineTimestamp = trim((string)($timelineStep['timestamp'] ?? ''));
+							$timelineTimeLabel = $timelineTimestamp !== ''
+								? (get_date_time($timelineTimestamp) ?: $timelineTimestamp)
+								: ($timelineStatus === 'pending' ? 'Awaiting action' : ($timelineStatus === 'not-applicable' ? 'Not required' : 'No timestamp recorded'));
+						?>
+						<li class="cashpickup-timeline__step cashpickup-timeline__step--<?=esc($timelineStatusClass)?>">
+							<span class="cashpickup-timeline__marker" aria-hidden="true"><i class="fa <?=esc($timelineIconClass)?>"></i></span>
+							<div class="cashpickup-timeline__card">
+								<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+									<div class="fw-bold"><?=esc((string)($timelineStep['title'] ?? 'Workflow update'))?></div>
+									<span class="badge rounded-pill <?=$timelineBadgeClass?>"><?=esc($timelineStatusLabel)?></span>
+								</div>
+								<div class="cashpickup-timeline__detail small text-body-secondary mt-2"><?=esc((string)($timelineStep['detail'] ?? ''))?></div>
+								<div class="cashpickup-timeline__meta small text-body-secondary">
+									<?php if(trim((string)($timelineStep['actor'] ?? '')) !== ''): ?>
+										<span><i class="fa fa-user me-1" aria-hidden="true"></i><?=esc((string)$timelineStep['actor'])?></span>
+									<?php else: ?>
+										<span></span>
+									<?php endif; ?>
+									<span><i class="fa fa-clock me-1" aria-hidden="true"></i><?=esc($timelineTimeLabel)?></span>
+								</div>
+							</div>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+			</section>
+		<?php endif; ?>
+
 		<div class="modal fade" id="cashpickupPayoutViewModal" tabindex="-1" aria-labelledby="cashpickupPayoutViewTitle" aria-hidden="true">
 			<div class="modal-dialog modal-xl modal-dialog-scrollable cashpickup-payout-view-modal">
 				<div class="modal-content">
@@ -2040,29 +1913,16 @@
 
 		<?php if(!empty($denos)): ?>
 			<?php
-				$awaitingFinalCreditApproval = $isCreditPayout
-					&& $approvalStatus === 'acknowledged'
-					&& $pendingParts > 0;
 				$approvalSummaryActorLabel = $displayApprovalStatus === 'pending' && $isCreditPayout
-					? ($awaitingFinalCreditApproval ? 'Awaiting approval from' : 'Assigned to')
+					? 'Assigned to'
 					: ($displayApprovalStatus === 'reversed' ? 'Reversed by' : ($displayApprovalStatus === 'denied' ? 'Denied by' : 'Approved by'));
-				$approvalSummaryActor = $awaitingFinalCreditApproval
-					? ($pendingPayoutApproverName !== '' ? $pendingPayoutApproverName : 'Selected approver')
-					: ($displayApprovalStatus === 'pending' && $isCreditPayout
-						? ($assignedName !== '' ? $assignedName : ((string)($row->assigned_user_id ?? '---')))
-						: ($approvedByName !== '' ? $approvedByName : ((string)($row->approved_by ?? '---'))));
-				$approvalSummaryDateLabel = $awaitingFinalCreditApproval
-					? 'Payout submitted'
-					: ($displayApprovalStatus === 'pending'
-						? ($isCreditPayout && $approvalStatus === 'acknowledged' ? 'Higher-role approval date' : 'Pending since')
-						: 'Action date');
-				$approvalSummaryDate = $awaitingFinalCreditApproval && $pendingPayoutApprovalDate !== ''
-					? $pendingPayoutApprovalDate
-					: ($displayApprovalStatus === 'pending' && $isCreditPayout && $approvalStatus === 'acknowledged'
-						? ($row->approved_at ?? $row->date_created ?? '---')
-						: ($displayApprovalStatus === 'pending' && $isCreditPayout
-							? ($row->date_created ?? '---')
-							: ($row->approved_at ?? $row->date_created ?? '---')));
+				$approvalSummaryActor = $displayApprovalStatus === 'pending' && $isCreditPayout
+					? ($assignedName !== '' ? $assignedName : ((string)($row->approval_assigned_to ?? '---')))
+					: ($approvedByName !== '' ? $approvedByName : ((string)($row->approved_by ?? '---')));
+				$approvalSummaryDateLabel = $displayApprovalStatus === 'pending' ? 'Pending since' : 'Action date';
+				$approvalSummaryDate = $displayApprovalStatus === 'pending' && $isCreditPayout
+					? ($row->date_created ?? '---')
+					: ($row->approved_at ?? $row->date_created ?? '---');
 			?>
 			<div class="border rounded p-3 mt-3 shadow">
 				<div class="d-flex align-items-center justify-content-between mb-2">

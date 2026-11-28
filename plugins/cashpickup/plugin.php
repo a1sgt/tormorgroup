@@ -1287,41 +1287,6 @@ add_action('basic-admin_main_content',function(){
 			require plugin_path('views/admin/delete.php');
 		}else
 		if(URL(2) == 'view'){
-			$isModalView = ((string)($_GET['modal'] ?? '') === '1');
-			if(!$isModalView && !empty($row) && strtolower(trim((string)($row->transaction_side ?? ''))) === 'pay'){
-				try {
-					$dbView = new \Core\Database;
-					$receiveId = (int)($row->receive_id ?? 0);
-					$trackingId = trim((string)($row->tracking_id ?? ''));
-					$receiveRows = [];
-					if ($receiveId > 0) {
-						$receiveRows = $dbView->query(
-							"SELECT *
-							 FROM cashpickups
-							 WHERE (deleted IS NULL OR deleted = 0)
-							 AND LOWER(transaction_side) = 'receive'
-							 AND id = :id
-							 LIMIT 1",
-							['id' => $receiveId]
-						) ?: [];
-					}
-					if (empty($receiveRows) && $trackingId !== '') {
-						$receiveRows = $dbView->query(
-							"SELECT *
-							 FROM cashpickups
-							 WHERE (deleted IS NULL OR deleted = 0)
-							 AND LOWER(transaction_side) = 'receive'
-							 AND tracking_id = :tracking_id
-							 ORDER BY date_created ASC, id ASC
-							 LIMIT 1",
-							['tracking_id' => $trackingId]
-						) ?: [];
-					}
-					if (!empty($receiveRows)) {
-						$row = $receiveRows[0];
-					}
-				} catch (\Throwable $e) {}
-			}
 			require plugin_path('views/admin/view.php');
 			}else
 			if(URL(2) == '' || URL(2) == 'list'){
