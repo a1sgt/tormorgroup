@@ -468,7 +468,9 @@ add_action('before_controller', function () {
             require_once __DIR__ . '/plugins/cashpickup/helpers/permissions.php';
             $cashPickupCanApprove = \CashpickupPermissions\can_assign_customer_payout($db, $userId);
         }
-        $cashPickupApproverPredicate = $cashPickupCanApprove ? '1 = 1' : '1 = 0';
+        $cashPickupApproverPredicate = $cashPickupCanApprove
+            ? '(cp.approval_assigned_to = :uid OR COALESCE(cp.approval_assigned_to,0) <= 0)'
+            : '1 = 0';
 
         $checks = [
             ['label' => 'Backoffice Requests', 'table' => 'requests', 'sql' => "SELECT COUNT(id) AS c FROM requests WHERE (deleted IS NULL OR deleted = 0) AND LOWER(TRIM(COALESCE(transaction_status,''))) = 'pending' AND assigned = :uid"],

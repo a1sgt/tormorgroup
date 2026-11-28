@@ -219,6 +219,24 @@ else:
 	$attentionAssignmentUsedSql = $assignmentUsedAmountSql('ca_attention');
 	$workerAssignmentUsedSql = $assignmentUsedAmountSql('ca_assigned_attention');
 	$pendingAssignmentUsedSql = $assignmentUsedAmountSql('ca_pending');
+	$pendingTransactionTaskSql = static function(string $alias): string {
+		return "(
+			(
+				LOWER(TRIM(COALESCE({$alias}.approval_status,''))) IN ('pending','draft')
+				AND LOWER(TRIM(COALESCE({$alias}.transaction_status,''))) <> 'approved'
+			)
+			OR (
+				TRIM(COALESCE({$alias}.approval_status,'')) = ''
+				AND LOWER(TRIM(COALESCE({$alias}.transaction_status,''))) LIKE 'pending%'
+			)
+			OR (
+				LOWER(TRIM(COALESCE({$alias}.transaction_side,''))) = 'receive'
+				AND LOWER(TRIM(COALESCE({$alias}.credit_mode,''))) = 'credit'
+				AND LOWER(TRIM(COALESCE({$alias}.transaction_status,''))) = 'pending payout'
+				AND LOWER(TRIM(COALESCE({$alias}.approval_status,''))) IN ('', 'acknowledged', 'approved')
+			)
+		)";
+	};
 	$attentionCondition = "(LOWER(COALESCE(c.approval_status,'approved')) IN ('pending','draft')
 			OR EXISTS (
 				SELECT 1 FROM cashpickups cp_attention
@@ -232,8 +250,7 @@ else:
 						AND LOWER(TRIM(COALESCE(ca_cancelled.status,''))) = 'cancelled'
 					)
 				)
-				AND (LOWER(TRIM(COALESCE(cp_attention.transaction_status,''))) LIKE 'pending%'
-					OR LOWER(TRIM(COALESCE(cp_attention.approval_status,''))) LIKE 'pending%')
+				AND {$pendingTransactionTaskSql('cp_attention')}
 			)
 			OR (
 				COALESCE(customer_balance.cash_balance,0) < -0.00001
@@ -258,8 +275,7 @@ else:
 					AND LOWER(TRIM(COALESCE(ca_cancelled.status,''))) = 'cancelled'
 				)
 			)
-			AND (LOWER(TRIM(COALESCE(cp_assigned_attention.transaction_status,''))) LIKE 'pending%'
-				OR LOWER(TRIM(COALESCE(cp_assigned_attention.approval_status,''))) LIKE 'pending%')
+			AND {$pendingTransactionTaskSql('cp_assigned_attention')}
 		)
 		OR (
 			COALESCE(customer_balance.cash_balance,0) < -0.00001
@@ -545,8 +561,7 @@ else:
 							AND LOWER(TRIM(COALESCE(ca_cancelled.status,''))) = 'cancelled'
 						)
 					 )
-					 AND (LOWER(TRIM(COALESCE(cp.transaction_status,''))) LIKE 'pending%'
-						OR LOWER(TRIM(COALESCE(cp.approval_status,''))) LIKE 'pending%')
+					 AND {$pendingTransactionTaskSql('cp')}
 					 ORDER BY cp.date_created DESC, cp.id DESC",
 					[]
 				);
@@ -564,9 +579,15 @@ else:
 					$transactionStatus = strtolower(trim((string)($pendingRow->transaction_status ?? '')));
 					$isCreditPayout = $side === 'receive'
 						&& strtolower(trim((string)($pendingRow->credit_mode ?? ''))) === 'credit'
-						&& $transactionStatus === 'pending payout';
-					$isManagementReview = !$isCreditPayout
-						&& (in_array($approval, ['pending', 'draft'], true) || str_starts_with($transactionStatus, 'pending'));
+						&& $transactionStatus === 'pending payout'
+						&& in_array($approval, ['', 'acknowledged', 'approved'], true);
+					$isManagementReview = !$isCreditPayout && (
+						(in_array($approval, ['pending', 'draft'], true) && $transactionStatus !== 'approved')
+						|| ($approval === '' && str_starts_with($transactionStatus, 'pending'))
+					);
+					if (!$isCreditPayout && !$isManagementReview) {
+						continue;
+					}
 					$firstName = trim((string)($pendingRow->assigned_first_name ?? ''));
 					$lastName = trim((string)($pendingRow->assigned_last_name ?? ''));
 					$approvalAssigneeId = (int)($pendingRow->approval_assigned_to ?? 0);

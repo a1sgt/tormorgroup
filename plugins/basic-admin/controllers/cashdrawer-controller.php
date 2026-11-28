@@ -2113,7 +2113,7 @@ try {
 
                 $html .= "<tr class='cashdrawer-denomination-row'>
                             <td><span class='cashdrawer-denomination-index'>{$index}</span></td>
-                            <td><span class='cashdrawer-denomination-value'>GHS {$denomination}</span></td>
+                            <td><span class='cashdrawer-denomination-value' data-currency-denomination-display='true' data-currency='GHS' data-denomination='{$denomination}'>GHS {$denomination}</span></td>
                             <td class='text-end'><span class='cashdrawer-denomination-count'>{$count}</span></td>
                             <td class='text-end'><strong class='cashdrawer-denomination-volume'>GHS {$volume}</strong></td>
 
@@ -2189,7 +2189,8 @@ try {
 
                 $cfaIndex++;
 
-                $denomination = number_format((float)($fxRow->denomination ?? 0), 0);
+                $denominationValue = (int)($fxRow->denomination ?? 0);
+                $denomination = number_format($denominationValue, 0);
 
                 $count = number_format((float)($fxRow->count ?? 0), 0);
 
@@ -2197,7 +2198,7 @@ try {
 
                 $html .= "<tr class='cashdrawer-denomination-row'>
                             <td><span class='cashdrawer-denomination-index'>{$cfaIndex}</span></td>
-                            <td><span class='cashdrawer-denomination-value'>CFA {$denomination}</span></td>
+                            <td><span class='cashdrawer-denomination-value' data-currency-denomination-display='true' data-currency='CFA' data-denomination='{$denominationValue}'>CFA {$denomination}</span></td>
                             <td class='text-end'><span class='cashdrawer-denomination-count'>{$count}</span></td>
                             <td class='text-end'><strong class='cashdrawer-denomination-volume'>CFA {$volume}</strong></td>
 

@@ -13,6 +13,13 @@
 
   const configured = window.currencyCalculatorImages || {};
 
+  function formatDenomination(denomination) {
+    const value = Number(denomination);
+    return Number.isFinite(value)
+      ? value.toLocaleString('en', { maximumFractionDigits: 2 })
+      : String(denomination);
+  }
+
   function currencyFor(modal, row) {
     const explicit = String(row.dataset.currency || modal.dataset.currency || '').toUpperCase();
     if (explicit.includes('CFA') || explicit.includes('XOF')) return 'CFA';
@@ -30,57 +37,6 @@
     const value = String(path);
     if (/^(https?:)?\/\//i.test(value) || value.startsWith('/')) return value;
     return `${window.currencyCalculatorAssetRoot || ''}/${value.replace(/^\/+/, '')}`;
-  }
-
-  function setNotePlaceholder(visual, denomination, currency) {
-    visual.classList.add('app-currency-visual--note-placeholder');
-    Object.assign(visual.style, {
-      display: 'grid',
-      width: '100%',
-      minWidth: '64px',
-      height: '42px',
-      boxSizing: 'border-box',
-      alignContent: 'space-between',
-      padding: '3px 6px',
-      overflow: 'hidden',
-      borderRadius: '7px',
-    });
-    visual.replaceChildren();
-    const code = document.createElement('span');
-    code.className = 'app-currency-note-code';
-    code.textContent = currency === 'CFA' ? 'CFA FRANC' : 'GHANA CEDI';
-    Object.assign(code.style, { fontSize: '7px', fontWeight: '800', lineHeight: '1' });
-    const amount = document.createElement('strong');
-    amount.className = 'app-currency-note-amount';
-    amount.textContent = currency === 'CFA' ? `CFA ${denomination}` : `GH¢ ${denomination}`;
-    Object.assign(amount.style, { fontSize: '10px', lineHeight: '1' });
-    visual.append(code, amount);
-  }
-
-  function setCoinPlaceholder(visual, denomination, currency) {
-    visual.classList.add('app-currency-visual--coin-placeholder');
-    Object.assign(visual.style, {
-      display: 'grid',
-      width: '42px',
-      minWidth: '42px',
-      height: '42px',
-      boxSizing: 'border-box',
-      placeContent: 'center',
-      gap: '2px',
-      overflow: 'hidden',
-      borderRadius: '50%',
-      textAlign: 'center',
-    });
-    visual.replaceChildren();
-    const amount = document.createElement('strong');
-    amount.textContent = currency === 'GHS' && Number(denomination) < 1
-      ? `${Math.round(Number(denomination) * 100)}p`
-      : String(denomination);
-    Object.assign(amount.style, { fontSize: '9px', lineHeight: '1' });
-    const code = document.createElement('small');
-    code.textContent = currency === 'CFA' ? 'CFA' : 'GH¢';
-    Object.assign(code.style, { fontSize: '6px', fontWeight: '800', lineHeight: '1' });
-    visual.append(amount, code);
   }
 
   function makeCoinVisual(denomination, currency, imagePath) {
@@ -112,9 +68,57 @@
     return visual;
   }
 
-  function makeNoteVisual(denomination, currency, imagePath) {
+  function setCoinPlaceholder(visual, denomination, currency) {
+    visual.classList.add('app-currency-visual--coin-placeholder');
+    visual.removeAttribute('aria-hidden');
+    Object.assign(visual.style, {
+      display: 'grid',
+      width: '42px',
+      minWidth: '42px',
+      height: '42px',
+      boxSizing: 'border-box',
+      placeContent: 'center',
+      gap: '2px',
+      overflow: 'hidden',
+      borderRadius: '50%',
+      textAlign: 'center',
+    });
+    visual.replaceChildren();
+    const amount = document.createElement('strong');
+    amount.textContent = currency === 'GHS' && Number(denomination) < 1
+      ? `${Math.round(Number(denomination) * 100)}p`
+      : formatDenomination(denomination);
+    visual.appendChild(amount);
+  }
+
+  function setNotePlaceholder(visual, denomination, currency) {
+    visual.classList.add('app-currency-visual--note-placeholder');
+    visual.removeAttribute('aria-hidden');
+    Object.assign(visual.style, {
+      display: 'grid',
+      width: '100%',
+      minWidth: '64px',
+      height: '42px',
+      boxSizing: 'border-box',
+      placeItems: 'center',
+      alignContent: 'center',
+      padding: '3px 6px',
+      overflow: 'hidden',
+      borderRadius: '4px',
+    });
+    visual.replaceChildren();
+    const amount = document.createElement('strong');
+    amount.className = 'app-currency-note-amount';
+    amount.textContent = formatDenomination(denomination);
+    visual.appendChild(amount);
+  }
+
+  function makeNoteVisual(denomination, currency, imagePath, hideWhenUnavailable = false) {
+    if (!imagePath && hideWhenUnavailable) return null;
+
     const visual = document.createElement('span');
     visual.className = 'app-currency-visual app-currency-visual--note';
+    if (currency === 'CFA') visual.classList.add('app-currency-visual--cfa');
     Object.assign(visual.style, {
       display: 'grid',
       width: '100%',
@@ -133,12 +137,66 @@
       image.alt = '';
       image.loading = 'lazy';
       Object.assign(image.style, { display: 'block', width: '100%', height: '100%', objectFit: 'cover' });
-      image.addEventListener('error', () => setNotePlaceholder(visual, denomination, currency), { once: true });
+      image.addEventListener('error', () => {
+        if (hideWhenUnavailable) {
+          const display = visual.parentElement;
+          display?.classList.add('app-currency-denomination-display--text-only');
+          visual.remove();
+        } else {
+          setNotePlaceholder(visual, denomination, currency);
+        }
+      }, { once: true });
       visual.appendChild(image);
     } else {
       setNotePlaceholder(visual, denomination, currency);
     }
     return visual;
+  }
+
+  function setDenominationLabel(container, text) {
+    container.querySelectorAll('.currency-note-value').forEach(label => label.remove());
+    let label = container.querySelector('[data-currency-denomination-label]');
+    if (!label) label = container.querySelector('.app-currency-label');
+    if (!label) {
+      label = document.createElement('span');
+      container.appendChild(label);
+    }
+    label.classList.add('app-currency-label');
+    label.classList.remove('visually-hidden');
+    label.dataset.currencyDenominationLabel = 'true';
+    label.textContent = text;
+  }
+
+  function decorateDisplayDenomination(element) {
+    if (element.dataset.currencyDenominationDecorated === '1') return;
+
+    const denomination = String(element.dataset.denomination || '').trim();
+    const currency = String(element.dataset.currency || '').toUpperCase();
+    const value = Number(denomination);
+    if (!denomination || !['GHS', 'CFA'].includes(currency) || !Number.isFinite(value)) return;
+
+    const label = element.textContent.trim();
+    const isCoin = (currency === 'CFA' && value <= 500) || (currency === 'GHS' && value < 1);
+    const imagePath = configured[currency]?.[String(value)]
+      || (!isCoin ? defaults[currency]?.[String(value)] : '')
+      || '';
+    const visual = isCoin
+      ? makeCoinVisual(denomination, currency, imagePath)
+      : makeNoteVisual(denomination, currency, imagePath, true);
+    const denominationLabel = document.createElement('span');
+    denominationLabel.className = 'app-currency-label';
+    denominationLabel.textContent = label || `${currency} ${denomination}`;
+
+    if (visual && !isCoin) {
+      Object.assign(visual.style, { width: '80px', maxWidth: '80px', flex: '0 0 80px' });
+    }
+    element.dataset.currencyDenominationDecorated = '1';
+    element.classList.add(
+      'app-currency-denomination-display',
+      `app-currency-denomination-display--${currency.toLowerCase()}`
+    );
+    if (!visual) element.classList.add('app-currency-denomination-display--text-only');
+    element.replaceChildren(...(visual ? [visual, denominationLabel] : [denominationLabel]));
   }
 
   function decorateRow(modal, row, coinSection) {
@@ -159,11 +217,17 @@
 
     const currency = currencyFor(modal, row);
     const label = firstCell.querySelector('.visually-hidden')?.textContent.trim() || firstCell.textContent.trim();
+    const accessibleLabel = currency === 'CFA'
+      ? `CFA ${formatDenomination(denomination)}`
+      : Number(denomination) < 1
+        ? `${Math.round(Number(denomination) * 100)} pesewas`
+        : `GH¢ ${formatDenomination(denomination)}`;
     const value = Number(denomination);
     const looksLikeCoin = /(?:p|pesewas?)\s*$/i.test(label)
       || (currency === 'CFA' && value <= 500)
       || (currency === 'GHS' && value < 1);
-    const isCoin = coinSection || looksLikeCoin;
+    const isGhsWholeDenominationNote = currency === 'GHS' && (value === 1 || value === 2);
+    const isCoin = !isGhsWholeDenominationNote && (coinSection || looksLikeCoin);
     const imagePath = configured[currency]?.[denomination]
       || (!isCoin ? defaults[currency]?.[denomination] : '')
       || '';
@@ -183,7 +247,9 @@
         boxSizing: 'border-box',
         overflow: 'hidden',
       });
-      if (imagePath) {
+      if (!imagePath) {
+        setNotePlaceholder(existingVisual, denomination, currency);
+      } else {
         let image = existingImg;
         if (!image) {
           image = document.createElement('img');
@@ -195,15 +261,19 @@
         image.addEventListener('error', () => setNotePlaceholder(existingVisual, denomination, currency), { once: true });
         image.src = imageUrl(imagePath);
         existingPlaceholder?.remove();
-      } else {
-        setNotePlaceholder(existingVisual, denomination, currency);
+        setDenominationLabel(firstCell, accessibleLabel);
+        return;
       }
-      return;
     }
 
     if (existingVisual) {
-      if (existingImg && imagePath) existingImg.src = imageUrl(imagePath);
-      return;
+      if (existingImg && imagePath) {
+        existingImg.addEventListener('error', () => setNotePlaceholder(existingVisual, denomination, currency), { once: true });
+        existingImg.src = imageUrl(imagePath);
+        setDenominationLabel(firstCell, accessibleLabel);
+        return;
+      }
+      existingVisual.remove();
     }
 
     const visual = isCoin
@@ -212,11 +282,12 @@
 
     const denominationLabel = document.createElement('span');
     denominationLabel.className = 'app-currency-label';
-    denominationLabel.textContent = label || `${currency} ${denomination}`;
+    denominationLabel.dataset.currencyDenominationLabel = 'true';
+    denominationLabel.textContent = accessibleLabel;
 
-    firstCell.replaceChildren(visual, denominationLabel);
-    countInput.setAttribute('aria-label', `Count of ${label || `${currency} ${denomination}`}`);
-    volumeInput.setAttribute('aria-label', `Amount for ${label || `${currency} ${denomination}`}`);
+    firstCell.replaceChildren(...(visual ? [visual, denominationLabel] : [denominationLabel]));
+    countInput.setAttribute('aria-label', `Count of ${accessibleLabel}`);
+    volumeInput.setAttribute('aria-label', `Amount for ${accessibleLabel}`);
   }
 
   function updateModalTotals(modal) {
@@ -482,6 +553,7 @@
 
   function initialize() {
     document.querySelectorAll('.modal').forEach(enhanceModal);
+    document.querySelectorAll('[data-currency-denomination-display]').forEach(decorateDisplayDenomination);
     document.addEventListener('click', event => {
       const trigger = event.target instanceof Element
         ? event.target.closest('[data-bs-toggle="modal"][data-bs-target], [data-bs-toggle="modal"][href^="#"]')
@@ -506,6 +578,8 @@
         record.addedNodes.forEach(node => {
           if (!(node instanceof Element)) return;
           if (node.closest('.app-currency-total-footer')) return;
+          if (node.matches('[data-currency-denomination-display]')) decorateDisplayDenomination(node);
+          node.querySelectorAll('[data-currency-denomination-display]').forEach(decorateDisplayDenomination);
           if (node.matches('.modal')) changedModals.add(node);
           const modal = node.closest('.modal');
           if (modal) changedModals.add(modal);

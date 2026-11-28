@@ -1557,6 +1557,13 @@
         font-weight: 700;
     }
 
+    #drawerContent .cashdrawer-denomination-value.app-currency-denomination-display {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
     #drawerContent .cashdrawer-denomination-count {
         display: inline-block;
         min-width: 2.1rem;

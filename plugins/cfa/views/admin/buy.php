@@ -663,30 +663,6 @@
 
 	            </tr>
 
-	            <tr data-denomination="2" data-currency="GHS">
-
-	              <td class="px-5">GH&cent;2</td>
-
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-
-	            </tr>
-
-
-
-	            <tr data-denomination="1" data-currency="GHS">
-
-	              <td class="px-5">GH&cent;1</td>
-
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-
-	            </tr>
-
-
-
 	            <tr data-denomination="0.5" data-currency="GHS">
 
 	              <td class="px-5">50p</td>

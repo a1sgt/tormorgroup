@@ -994,7 +994,7 @@ window.toggleDenoHistoryModal = function() {
                                 <td>
                                     <span class="badge bg-warning text-black rounded-circle"><?= $id ?></span>
                                 </td>
-                                <td>GHS <?= number_format($rRow->denomination, 2) ?></td>
+                                <td><span data-currency-denomination-display="true" data-currency="GHS" data-denomination="<?= number_format((float)$rRow->denomination, 2, '.', '') ?>">GHS <?= number_format($rRow->denomination, 2) ?></span></td>
                                 <td><?= esc($rRow->count ?? '') ?></td>
                                 <td>GHS <?= number_format($rRow->volume ?? 0, 2) ?></td>
                             </tr>
@@ -1048,7 +1048,7 @@ window.toggleDenoHistoryModal = function() {
                             <?php $cid = 1; foreach ($cfa_denominations as $cRow): $cid++; ?>
                                 <tr>
                                     <td><span class="badge bg-info text-black rounded-circle"><?= $cid ?></span></td>
-                                    <td><?= number_format($cRow->denomination ?? 0, 0) ?> CFA</td>
+                                    <td><span data-currency-denomination-display="true" data-currency="CFA" data-denomination="<?= number_format((float)($cRow->denomination ?? 0), 0, '.', '') ?>"><?= number_format($cRow->denomination ?? 0, 0) ?> CFA</span></td>
                                     <td><?= esc($cRow->count ?? '') ?></td>
                                     <td><?= number_format($cRow->volume ?? 0, 2) ?> CFA</td>
                                 </tr>
