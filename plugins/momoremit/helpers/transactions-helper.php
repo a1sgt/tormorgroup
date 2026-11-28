@@ -708,24 +708,6 @@ if (!function_exists('momoremits_ecash_channel_candidates')) {
         $networkNormalized = strtoupper(trim((string)preg_replace('/[^A-Z0-9]+/i', '_', $networkUpper), '_'));
         $baseChannelKey = in_array($networkUpper, ['MTN', 'TELECEL', 'AT'], true) ? $networkUpper : $networkNormalized;
 
-        $bankNormalized = strtoupper(trim((string)preg_replace('/[^A-Z0-9]+/i', '_', trim($bankName)), '_'));
-        $bankCandidates = [];
-        if ($networkUpper === 'GHANAPAY' && strcasecmp(trim($simType), 'Bank') === 0 && $bankNormalized !== '') {
-            $bankCandidates = [
-                'ECASH_' . $bankNormalized,
-                'BANK_' . $bankNormalized,
-                $bankNormalized,
-            ];
-            $bankAlias = preg_replace('/_BANK$/', '', $bankNormalized);
-            if ($bankAlias !== $bankNormalized) {
-                $bankCandidates = array_merge($bankCandidates, [
-                    'ECASH_' . $bankAlias,
-                    'BANK_' . $bankAlias,
-                    $bankAlias,
-                ]);
-            }
-        }
-
         if ($isMomoPay) {
             $keysToTry = array_values(array_unique([
                 'ECASH_MTN_MOMOPAY',
@@ -736,7 +718,7 @@ if (!function_exists('momoremits_ecash_channel_candidates')) {
                 'ECASH_MTN-MOMOPAY-OUT',
             ]));
         } else {
-            $keysToTry = array_merge($bankCandidates, [
+            $keysToTry = [
                 $networkUpper,
                 $networkNormalized,
                 strtoupper(str_replace('_', ' ', $networkNormalized)),
@@ -748,7 +730,7 @@ if (!function_exists('momoremits_ecash_channel_candidates')) {
                 'BANK_' . $networkUpper,
                 'BANK_' . $networkNormalized,
                 'BANK_' . $baseChannelKey,
-            ]);
+            ];
         }
 
         return array_values(array_unique($keysToTry));

@@ -69,6 +69,417 @@ $mtnDataBundleInitialCharge = 0;
 			border-radius: .9rem;
 			background: rgba(var(--bs-primary-rgb, 13, 110, 253), .045);
 		}
+    .currency-calculator-modal {
+      --currency-green: #153f32;
+      --currency-border: #dce7df;
+      --currency-ink: #20342b;
+      --currency-gold: #e4bd4e;
+      --currency-surface: #fff;
+      --currency-page: #f4f7f3;
+      --currency-muted: #607066;
+      --currency-subtle: #e8eee8;
+      --currency-field: #fff;
+      --currency-field-muted: #f1f5f1;
+      --currency-total: #eef5e9;
+      --currency-total-ink: #214f37;
+    }
+    html[data-bs-theme="dark"] .currency-calculator-modal {
+      --currency-green: #102d23;
+      --currency-border: #3a4b41;
+      --currency-ink: #e7efe9;
+      --currency-surface: #202a24;
+      --currency-page: #171f1a;
+      --currency-muted: #b1beb5;
+      --currency-subtle: #2a362f;
+      --currency-field: #1b251f;
+      --currency-field-muted: #29352e;
+      --currency-total: #2a3a2f;
+      --currency-total-ink: #e0f0d8;
+    }
+    .currency-calculator-dialog {
+      max-width: 940px;
+    }
+    .currency-calculator-modal .modal-content {
+      border: 0;
+      border-radius: 14px;
+      background: var(--currency-surface);
+      color: var(--currency-ink);
+      box-shadow: 0 22px 65px rgba(17, 47, 35, .24);
+      overflow: hidden;
+    }
+    .currency-calculator-header {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.15rem 1.35rem;
+      border: 0;
+      border-bottom: 4px solid var(--currency-gold);
+      background: var(--currency-green);
+      color: #fff;
+    }
+    .currency-calculator-header::after {
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 42%;
+      background: repeating-linear-gradient(135deg, transparent 0 12px, rgba(255, 255, 255, .09) 12px 13px);
+      content: "";
+      pointer-events: none;
+    }
+    .currency-header-copy {
+      min-width: 0;
+      margin-right: auto;
+    }
+    .currency-header-kicker {
+      display: block;
+      margin-bottom: .2rem;
+      color: #f0d77f;
+      font-size: .68rem;
+      font-weight: 750;
+      text-transform: uppercase;
+    }
+    .currency-calculator-title {
+      margin: 0;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 750;
+    }
+    .currency-header-subtitle {
+      margin: .2rem 0 0;
+      color: rgba(255, 255, 255, .72);
+      font-size: .82rem;
+    }
+    .currency-expected-total {
+      flex: 0 0 auto;
+      min-width: 190px;
+      padding: .6rem .85rem;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .1);
+    }
+    .currency-expected-total span {
+      display: block;
+      color: rgba(255, 255, 255, .72);
+      font-size: .7rem;
+      font-weight: 650;
+    }
+    .currency-expected-total strong {
+      display: block;
+      margin-top: .1rem;
+      color: #fff;
+      font-size: 1.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .currency-calculator-header .btn-close {
+      flex: 0 0 auto;
+      margin: 0 0 0 .1rem;
+      filter: invert(1) grayscale(100%) brightness(200%);
+    }
+    .currency-calculator-modal .modal-body {
+      padding: 1rem 1.15rem;
+      background: var(--currency-page);
+    }
+    .currency-table {
+      margin: 0;
+      border: 0;
+      --bs-table-color: var(--currency-ink);
+      --bs-table-bg: transparent;
+    }
+    .currency-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .currency-table tbody {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .65rem;
+    }
+    .currency-table .currency-section-row {
+      display: block;
+      grid-column: 1 / -1;
+      margin-top: .2rem;
+    }
+    .currency-section-row th {
+      padding: .25rem .1rem .05rem;
+      border: 0;
+      background: transparent;
+      color: var(--currency-ink);
+    }
+    .currency-section-title {
+      font-size: .78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .currency-section-note {
+      margin-left: .45rem;
+      color: var(--currency-muted);
+      font-size: .72rem;
+      font-weight: 450;
+      text-transform: none;
+    }
+    .currency-table .currency-denomination-row {
+      display: grid;
+      grid-template-columns: minmax(88px, 1fr) 64px 92px;
+      align-items: center;
+      gap: .5rem;
+      min-width: 0;
+      padding: .55rem;
+      border: 1px solid var(--currency-border);
+      border-radius: 11px;
+      background: var(--currency-surface);
+      box-shadow: 0 2px 6px rgba(26, 54, 38, .035);
+      transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .currency-table .currency-denomination-row:hover,
+    .currency-table .currency-denomination-row:focus-within {
+      transform: translateY(-1px);
+      border-color: #9cbd9f;
+      box-shadow: 0 7px 18px rgba(26, 54, 38, .09);
+    }
+    .currency-denomination-row td {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .currency-note-art {
+      position: relative;
+      width: 100%;
+      height: 42px;
+      min-height: 42px;
+      overflow: hidden;
+      border: 1px solid rgba(36, 55, 42, .14);
+      border-radius: 7px;
+      background: var(--currency-subtle);
+      box-shadow: 0 2px 4px rgba(18, 45, 28, .12);
+    }
+    .currency-note-art img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .currency-note-placeholder {
+      display: flex;
+      height: 100%;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: .25rem .4rem;
+      background: repeating-linear-gradient(135deg, var(--currency-page) 0 7px, var(--currency-subtle) 7px 8px);
+      color: var(--currency-muted);
+      font-size: .5rem;
+      font-weight: 750;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    .currency-note-placeholder strong {
+      align-self: flex-end;
+      color: var(--currency-ink);
+      font-size: .72rem;
+    }
+    .currency-note-value {
+      position: absolute;
+      right: .22rem;
+      bottom: .2rem;
+      padding: .12rem .27rem;
+      border: 1px solid rgba(255, 255, 255, .6);
+      border-radius: 4px;
+      background: rgba(19, 53, 40, .9);
+      color: #fff;
+      font-size: .62rem;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .currency-coin-art {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      aspect-ratio: 1;
+      place-content: center;
+      justify-self: center;
+      border: 3px double rgba(92, 75, 35, .48);
+      border-radius: 50%;
+      background: #e2c76f;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .34), 0 2px 5px rgba(41, 47, 32, .16);
+      color: #57461d;
+      text-align: center;
+    }
+    .currency-coin-art strong {
+      font-size: .82rem;
+      line-height: 1;
+    }
+    .currency-coin-art small {
+      font-size: .48rem;
+      font-weight: 750;
+      line-height: 1;
+    }
+    .currency-coin-art--silver {
+      border-color: rgba(76, 84, 83, .46);
+      background: #d8ded9;
+      color: #414b46;
+    }
+    .currency-coin-art--bronze {
+      border-color: rgba(107, 69, 42, .48);
+      background: #d39a6f;
+      color: #57351f;
+    }
+    .currency-count-input,
+    .currency-volume-input {
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      padding: .35rem .3rem;
+      border: 1px solid var(--currency-border) !important;
+      border-radius: 7px !important;
+      font-size: .83rem;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .currency-count-input {
+      background: var(--currency-field) !important;
+      color: var(--currency-ink);
+      font-weight: 700;
+    }
+    .currency-volume-input {
+      background: var(--currency-field-muted) !important;
+      color: var(--currency-muted);
+      font-weight: 650;
+    }
+    .currency-total-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-top: .9rem;
+      padding: .7rem .85rem;
+      border: 1px solid var(--currency-border);
+      border-radius: 10px;
+      background: var(--currency-surface);
+    }
+    .currency-total-item {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      color: var(--currency-muted);
+      font-size: .78rem;
+      font-weight: 650;
+    }
+    .currency-total-item input {
+      width: 76px;
+      padding: .25rem .4rem;
+      border: 0;
+      border-radius: 6px;
+      background: var(--currency-field-muted);
+      color: var(--currency-ink);
+      font-size: .9rem;
+      font-weight: 800;
+      text-align: right;
+    }
+    .currency-total-item--amount input {
+      width: 120px;
+      background: var(--currency-total);
+      color: var(--currency-total-ink);
+      font-size: 1rem;
+    }
+    .currency-calculator-footer {
+      flex-wrap: wrap;
+      gap: .5rem;
+      padding: .8rem 1.15rem;
+      border: 0;
+      background: var(--currency-surface);
+    }
+    .currency-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .45rem;
+      margin-left: auto;
+    }
+    .currency-footer-actions .btn {
+      border-radius: 7px;
+      font-size: .82rem;
+      font-weight: 650;
+    }
+    .currency-confirm-button {
+      border-color: #1c6241;
+      background: #1c6241;
+    }
+    @media (max-width: 575.98px) {
+      .currency-calculator-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding: 1rem;
+      }
+      .currency-calculator-header .btn-close {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+      }
+      .currency-header-copy {
+        width: 100%;
+        padding-right: 2rem;
+      }
+      .currency-expected-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-width: 0;
+      }
+      .currency-expected-total strong {
+        margin: 0;
+      }
+      .currency-calculator-modal .modal-body {
+        padding: .75rem;
+      }
+      .currency-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .5rem;
+      }
+      .currency-table .currency-denomination-row {
+        grid-template-columns: minmax(90px, 1fr) 64px 86px;
+        gap: .4rem;
+        padding: .45rem;
+      }
+      .currency-note-art {
+        min-height: 42px;
+      }
+      .currency-total-strip {
+        padding: .6rem;
+      }
+      .currency-total-item {
+        gap: .35rem;
+        font-size: .72rem;
+      }
+      .currency-total-item--amount input {
+        width: 96px;
+        font-size: .9rem;
+      }
+      .currency-calculator-footer {
+        align-items: stretch;
+        padding: .7rem .75rem;
+      }
+      .currency-calculator-footer > .btn,
+      .currency-footer-actions .btn {
+        flex: 1 1 auto;
+      }
+      .currency-footer-actions {
+        width: 100%;
+        margin-left: 0;
+      }
+    }
 	</style>
 	<form method="post" enctype="multipart/form-data" class="mb-5">
 		
@@ -205,6 +616,25 @@ $mtnDataBundleInitialCharge = 0;
       <label for="staff_bundle_load" class="form-label">Load amount</label>
       <input name="staff_bundle_load" value="<?=old_value('staff_bundle_load')?>" type="number" step="0.01" min="0.01" class="form-control" id="staff_bundle_load" placeholder="Enter load amount">
       <input name="amount" value="<?=old_value('amount')?>" type="hidden" id="amount">
+      <div class="bundle-charge-summary p-3 d-none" id="bundleChargeSummary" role="status" aria-live="polite">
+        <div class="d-flex justify-content-between gap-3">
+          <span class="text-muted">Load amount</span>
+          <strong id="bundleLoadPreview">GHS 0.00</strong>
+        </div>
+        <div class="d-flex justify-content-between gap-3 mt-1">
+          <span class="text-muted">Charge added to commissions</span>
+          <strong id="bundleChargePreview">GHS 0.00</strong>
+        </div>
+        <div class="d-flex justify-content-between gap-3 mt-1">
+          <span class="fw-semibold">Total amount paid</span>
+          <strong id="bundlePaidTotalPreview">GHS 0.00</strong>
+        </div>
+        <div class="d-flex justify-content-between gap-3 mt-1 pt-2 border-top">
+          <span class="fw-semibold">Net sent</span>
+          <strong class="text-primary" id="bundleNetPreview">GHS 0.00</strong>
+        </div>
+        <small class="text-muted d-block mt-2" id="bundleChargeNote"></small>
+      </div>
       <label for="amount_paid" class="form-label mt-2">Amount paid</label>
       <label class="input-group" data-bs-toggle="modal" data-bs-target="#staticBackdrop">
 			<i class="fa-solid fa-calculator input-group-text text-warning"></i>
@@ -244,28 +674,6 @@ $mtnDataBundleInitialCharge = 0;
 				<?php endif?> 
 			  <small class="text-danger js-balance-after-error"></small>
     </div>
-
-	<div class="col-md-12">
-		<div class="bundle-charge-summary p-3 d-none" id="bundleChargeSummary" role="status" aria-live="polite">
-			<div class="d-flex justify-content-between gap-3">
-				<span class="text-muted">Load amount</span>
-				<strong id="bundleLoadPreview">GHS 0.00</strong>
-			</div>
-			<div class="d-flex justify-content-between gap-3 mt-1">
-				<span class="text-muted">Charge added to commissions</span>
-				<strong id="bundleChargePreview">GHS 0.00</strong>
-			</div>
-			<div class="d-flex justify-content-between gap-3 mt-1">
-				<span class="fw-semibold">Total amount paid</span>
-				<strong id="bundlePaidTotalPreview">GHS 0.00</strong>
-			</div>
-			<div class="d-flex justify-content-between gap-3 mt-1 pt-2 border-top">
-				<span class="fw-semibold">Net sent</span>
-				<strong class="text-primary" id="bundleNetPreview">GHS 0.00</strong>
-			</div>
-			<small class="text-muted d-block mt-2" id="bundleChargeNote"></small>
-		</div>
-	</div>
 
 		<div class="col-md-12  assigned">
 		  <label for="assigned" class="form-label">Assigned to</label>
@@ -312,112 +720,100 @@ $mtnDataBundleInitialCharge = 0;
 	</div>
 	</form>
 
-	<div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-	  <div class="modal-dialog">
+  <?php
+  $currencyNoteRows = [
+    ['value' => '200', 'image' => null],
+    ['value' => '100', 'image' => null],
+    ['value' => '50', 'image' => '50-cedi.jpg'],
+    ['value' => '20', 'image' => '20-cedi.png'],
+    ['value' => '10', 'image' => '10-cedi.png'],
+    ['value' => '5', 'image' => '5-cedi.png'],
+    ['value' => '2', 'image' => '2-cedi.jpg'],
+    ['value' => '1', 'image' => '1-cedi.png'],
+  ];
+  $currencyCoinRows = [
+    ['value' => '2', 'label' => 'GH&cent;2', 'mark' => 'GH&cent;', 'display' => '2', 'tone' => 'gold'],
+    ['value' => '1', 'label' => 'GH&cent;1', 'mark' => 'GH&cent;', 'display' => '1', 'tone' => 'silver'],
+    ['value' => '0.5', 'label' => '50p', 'mark' => 'p', 'display' => '50', 'tone' => 'bronze'],
+    ['value' => '0.2', 'label' => '20p', 'mark' => 'p', 'display' => '20', 'tone' => 'silver'],
+    ['value' => '0.1', 'label' => '10p', 'mark' => 'p', 'display' => '10', 'tone' => 'gold'],
+  ];
+  ?>
+  <div class="modal fade currency-calculator-modal" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable currency-calculator-dialog">
 	    <div class="modal-content">
-	      <div class="modal-header">
-	        <h5 class="modal-title" id="staticBackdropLabel">Currency Notes</h5>
+        <div class="modal-header currency-calculator-header">
+          <div class="currency-header-copy">
+            <span class="currency-header-kicker">Cash received</span>
+            <h5 class="modal-title currency-calculator-title" id="staticBackdropLabel">Count Ghana cedis</h5>
+            <p class="currency-header-subtitle">Enter the number of notes and coins received.</p>
+          </div>
+          <div class="currency-expected-total">
+            <span>Expected amount to be paid</span>
+            <strong id="currencyExpectedAmount">GHS 0.00</strong>
+          </div>
 	        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 	      </div>
 
-	      <div class="modal-body table-responsive">
-	        <table class="table table-hover table-sm">
+        <div class="modal-body">
+          <table class="table currency-table">
 	          <thead>
 	            <tr>
-	              <th>NOTES</th>
-	              <th>COUNT</th>
-	              <th>VOLUME</th>
+                <th scope="col">Denomination</th>
+                <th scope="col">Count</th>
+                <th scope="col">Amount</th>
 	            </tr>
 	          </thead>
-	          <tbody>
-	            <tr data-denomination="200">
-	              <td class="px-5">GH&cent;200</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
-	            </tr>
-	            <tr data-denomination="100">
-	              <td class="px-5">GH&cent;100</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
-	            </tr>
-	             <tr data-denomination="50">
-	              <td class="px-5">GH&cent;50</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-	            <tr data-denomination="20">
-	              <td class="px-5">GH&cent;20</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-	            <tr data-denomination="10">
-	              <td class="px-5">GH&cent;10</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-	            <tr data-denomination="5">
-	              <td class="px-5">GH&cent;5</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-	            <tr data-denomination="2">
-	              <td class="px-5">GH&cent;2</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-	            <tr data-denomination="1">
-	              <td class="px-5">GH&cent;1</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-	            <tr>
-	              <td colspan="3">COINS</td>
-	            </tr>
-	            <tr data-denomination="2">
-	              <td class="px-5">GH&cent;2</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-
-	            <tr data-denomination="1">
-	              <td class="px-5">GH&cent;1</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-
-	            <tr data-denomination="0.5">
-	              <td class="px-5">50p</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-
-	            <tr data-denomination="0.2">
-	              <td class="px-5">20p</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
-
-	            <tr data-denomination="0.1">
-	              <td class="px-5">10p</td>
-	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-	            </tr>
+            <tbody class="currency-grid">
+              <tr class="currency-section-row">
+                <th colspan="3"><span class="currency-section-title">Banknotes</span><span class="currency-section-note">Ghana cedi notes</span></th>
+              </tr>
+              <?php foreach($currencyNoteRows as $note):?>
+              <tr class="currency-denomination-row" data-denomination="<?=$note['value']?>">
+                <td>
+                  <div class="currency-note-art">
+                    <?php if(!empty($note['image'])):?>
+                    <img src="<?=ROOT?>/plugins/airtimebundle/assets/images/currency/<?=$note['image']?>" alt="" loading="lazy">
+                    <span class="currency-note-value">GH&cent;<?=$note['value']?></span>
+                    <?php else:?>
+                    <div class="currency-note-placeholder" aria-hidden="true"><span>Ghana cedi</span><strong>GH&cent;<?=$note['value']?></strong></div>
+                    <?php endif?>
+                  </div>
+                </td>
+                <td><label class="visually-hidden">Count of GH&cent;<?=$note['value']?> notes</label><input type="number" min="0" step="1" inputmode="numeric" class="form-control currency-count-input count-input" aria-label="Count of GH&cent;<?=$note['value']?> notes" placeholder="0"></td>
+                <td><input type="text" class="form-control currency-volume-input volume-input" aria-label="Amount for GH&cent;<?=$note['value']?> notes" placeholder="GHS 0.00" readonly></td>
+              </tr>
+              <?php endforeach?>
+              <tr class="currency-section-row">
+                <th colspan="3"><span class="currency-section-title">Coins</span><span class="currency-section-note">Cedis and pesewas</span></th>
+              </tr>
+              <?php foreach($currencyCoinRows as $coin):?>
+              <tr class="currency-denomination-row" data-denomination="<?=$coin['value']?>">
+                <td>
+                  <div class="currency-coin-art currency-coin-art--<?=$coin['tone']?>" aria-hidden="true">
+                    <small><?=$coin['mark']?></small>
+                    <strong><?=$coin['display']?></strong>
+                  </div>
+                </td>
+                <td><input type="number" min="0" step="1" inputmode="numeric" class="form-control currency-count-input count-input" aria-label="Count of <?=$coin['label']?> coins" placeholder="0"></td>
+                <td><input type="text" class="form-control currency-volume-input volume-input" aria-label="Amount for <?=$coin['label']?> coins" placeholder="GHS 0.00" readonly></td>
+              </tr>
+              <?php endforeach?>
 	          </tbody>
-	          <tfoot>
-	            <tr>
-	              <th class="px-5 bg-secondary text-warning">TOTAL</th>
-	              <th class="bg-secondary text-warning"><input type="text" class="form-control p-1" id="total-count" style="border:none; " placeholder="Total count" readonly></th>
-	              <th class="bg-secondary text-warning"><input type="text" class="form-control p-1" id="total-volume" style="border:none; " placeholder="Total volume" readonly></th>
-	            </tr>
-	          </tfoot>
 	        </table>
+          <div class="currency-total-strip">
+            <label class="currency-total-item">Pieces<input type="text" id="total-count" aria-label="Total pieces" placeholder="0" readonly></label>
+            <label class="currency-total-item currency-total-item--amount">Cash counted<input type="text" id="total-volume" aria-label="Total cash counted" placeholder="GHS 0.00" readonly></label>
+          </div>
 	      </div>
 
-	      <div class="modal-footer">
-	        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-	        <button type="button" class="btn btn-danger reset" >Reset</button>
-	        <button type="button" class="btn btn-warning restore" >Restore</button>
-	        <button type="button" class="btn btn-primary submit">Confirm</button>
+        <div class="modal-footer currency-calculator-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-1"></i>Close</button>
+          <div class="currency-footer-actions">
+            <button type="button" class="btn btn-outline-secondary reset"><i class="fa-solid fa-rotate-left me-1"></i>Clear</button>
+            <button type="button" class="btn btn-outline-secondary restore"><i class="fa-solid fa-clock-rotate-left me-1"></i>Restore</button>
+            <button type="button" class="btn btn-success currency-confirm-button submit"><i class="fa-solid fa-check me-1"></i>Confirm amount paid</button>
+          </div>
 	</div>
 	</div>
 	</div>
@@ -653,6 +1049,7 @@ $mtnDataBundleInitialCharge = 0;
 		const bundleNetPreview = document.getElementById('bundleNetPreview');
 		const bundleChargeNote = document.getElementById('bundleChargeNote');
 		const bundleChargeSummary = document.getElementById('bundleChargeSummary');
+    const currencyExpectedAmount = document.getElementById('currencyExpectedAmount');
 
         function getSeedDenos(){
             const categoryValue = categorySelect ? categorySelect.value : '';
@@ -791,6 +1188,7 @@ $mtnDataBundleInitialCharge = 0;
             }
 
             const chargeAmount = calculateBundleCharge(loadAmount, networkSelect.value, categoryValue);
+            if (currencyExpectedAmount) currencyExpectedAmount.textContent = `GHS ${(loadAmount + chargeAmount).toFixed(2)}`;
             if (bundleLoadPreview) bundleLoadPreview.textContent = `GHS ${loadAmount.toFixed(2)}`;
             if (bundleChargePreview) bundleChargePreview.textContent = `GHS ${chargeAmount.toFixed(2)}`;
             if (bundlePaidTotalPreview) bundlePaidTotalPreview.textContent = `GHS ${(loadAmount + chargeAmount).toFixed(2)}`;
@@ -803,6 +1201,14 @@ $mtnDataBundleInitialCharge = 0;
                 } else {
                     bundleChargeNote.textContent = 'No charge applies to this selection and amount.';
                 }
+            }
+            const paidLabel = ['MASHUP', 'MTN-DATA', 'AT-DATA', 'TELECEL-DATA'].includes(categoryValue)
+                ? document.querySelector('label[for="mashup_paid"]')
+                : ['5959', 'MTN UP2U', 'ISHARE', 'JUST4U'].includes(categoryValue)
+                    ? document.querySelector('label[for="special_amount_paid"]')
+                    : document.querySelector('label[for="amount_paid"]');
+            if (bundleChargeSummary && paidLabel) {
+                paidLabel.parentNode.insertBefore(bundleChargeSummary, paidLabel);
             }
             if (bundleChargeSummary) bundleChargeSummary.classList.toggle('d-none', !categoryValue || loadAmount <= 0);
             syncJust4uPayableField();

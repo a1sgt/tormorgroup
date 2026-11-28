@@ -385,7 +385,6 @@ if ($csrf && $momoremit->validate_insert($postdata)) {
         }
 
         $cashinEcashChannelKey = null;
-        $cashinSharedBankAccountKey = null;
         $cashinEcashOpeningBalance = 0.0;
         if ($trans_status === 'Approved' && $txType === 'Cash in' && $transactionAmount > 0 && $network !== '') {
             if ($drawer_id <= 0) {
@@ -429,19 +428,6 @@ if ($csrf && $momoremit->validate_insert($postdata)) {
                     $resolvedKey = null;
                     $currentBalance = 0.0;
                     $foundChannelRow = false;
-
-                    if (strcasecmp($network, 'GHANAPAY') === 0
-                        && strcasecmp(trim((string)($postdata['sim_type'] ?? '')), 'Bank') === 0
-                        && function_exists('momoremits_shared_bank_balance')) {
-                        $sharedBankBalance = momoremits_shared_bank_balance((string)($postdata['bank_name'] ?? ''));
-                        if (!empty($sharedBankBalance)) {
-                            $cashinSharedBankAccountKey = (string)($sharedBankBalance['account_key'] ?? '');
-                            $resolvedKey = $keysToTry[0] ?? ('ECASH_' . $cashinSharedBankAccountKey);
-                            $currentBalance = (float)($sharedBankBalance['closing_balance'] ?? 0);
-                            $cashinEcashOpeningBalance = $currentBalance;
-                            $foundChannelRow = $cashinSharedBankAccountKey !== '';
-                        }
-                    }
 
                     if (!$foundChannelRow) {
                         foreach ($keysToTry as $k) {
@@ -865,19 +851,7 @@ if ($csrf && $momoremit->validate_insert($postdata)) {
                                 $ecashMovementAmount = ($txType === 'Cash in')
                                     ? (function_exists('momoremits_cashin_ecash_debit_amount') ? momoremits_cashin_ecash_debit_amount($postdata) : $amountSendable)
                                     : $transactionAmount;
-                                if ($cashinSharedBankAccountKey !== null && $txType === 'Cash in') {
-                                    if (in_array(strtolower(trim($trans_status)), ['approved', 'sent'], true)) {
-                                        $ecashClosingBalance = momoremits_record_shared_ecash_debit(
-                                            $ecashDrawerId,
-                                            $ecashDrawerUserId,
-                                            (string)$cashinEcashChannelKey,
-                                            $cashinEcashOpeningBalance,
-                                            $ecashMovementAmount,
-                                            (int)$trans_id,
-                                            $trans_status
-                                        );
-                                    }
-                                } elseif ($ecashMovementAmount > 0 && !empty($network)) {
+                                if ($ecashMovementAmount > 0 && !empty($network)) {
                                     $networkUpper = strtoupper($network);
                                     $ecashChannelKey = $cashinEcashChannelKey;
                                     $keysToTry = function_exists('momoremits_ecash_channel_candidates')
@@ -967,23 +941,14 @@ if ($csrf && $momoremit->validate_insert($postdata)) {
                             }
                         } catch (\Throwable $e) {
                             error_log('MOMOREMIT ECASH CASHDRAWER UPDATE FAILED: ' . $e->getMessage());
-                            if ($cashinSharedBankAccountKey !== null) {
-                                throw $e;
-                            }
                         }
                     }
                 } catch (\Throwable $e) {
                     error_log('MOMOREMIT CASHDRAWER UPDATE FAILED: ' . $e->getMessage());
-                    if ($cashinSharedBankAccountKey !== null) {
-                        throw $e;
-                    }
                 }
             }
         } catch (\Throwable $e) {
             error_log('MOMOREMIT CASHDRAWER SYNC FAILED: ' . $e->getMessage());
-            if ($cashinSharedBankAccountKey !== null) {
-                throw $e;
-            }
         }
 
         if ($ecashClosingBalance !== null) {

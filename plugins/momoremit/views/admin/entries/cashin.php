@@ -880,20 +880,6 @@ $momoremitGhanaPayIsCapped = !empty($momoremitGhanaPayRate->is_capped);
         const networkNormalized = normalizeChannelKey(networkUpper);
         const baseChannelKey = ['MTN', 'TELECEL', 'AT'].includes(networkUpper) ? networkUpper : networkNormalized;
         const isMomoPay = ['MOMOPAY', 'MTN_MOMOPAY', 'MTN-MOMOPAY'].includes(networkUpper);
-        const isGhanaPayBank = networkUpper === 'GHANAPAY'
-          && simType
-          && normVal(simType.value) === 'bank'
-          && bankSelect;
-        const bankNormalized = isGhanaPayBank ? normalizeChannelKey(bankSelect.value) : '';
-        const bankKeys = bankNormalized ? [
-          'ECASH_' + bankNormalized,
-          'BANK_' + bankNormalized,
-          bankNormalized,
-        ] : [];
-        const bankAlias = bankNormalized.replace(/_BANK$/, '');
-        if (bankAlias && bankAlias !== bankNormalized) {
-          bankKeys.push('ECASH_' + bankAlias, 'BANK_' + bankAlias, bankAlias);
-        }
         const keysToTry = isMomoPay ? [
           'ECASH_MTN_MOMOPAY',
           'MTN_MOMOPAY',
@@ -901,7 +887,7 @@ $momoremitGhanaPayIsCapped = !empty($momoremitGhanaPayRate->is_capped);
           'ECASH_MTN-MOMOPAY',
           'ECASH_MTN_MOMOPAY_OUT',
           'ECASH_MTN-MOMOPAY-OUT',
-        ] : bankKeys.concat([
+        ] : [
           networkUpper,
           networkNormalized,
           networkNormalized.replace(/_/g, ' '),
@@ -913,7 +899,7 @@ $momoremitGhanaPayIsCapped = !empty($momoremitGhanaPayRate->is_capped);
           'BANK_' + networkUpper,
           'BANK_' + networkNormalized,
           'BANK_' + baseChannelKey,
-        ]);
+        ];
 
         for (const key of keysToTry) {
           const match = rows.find(row => normalizeChannelKey(row.channel_key) === normalizeChannelKey(key));

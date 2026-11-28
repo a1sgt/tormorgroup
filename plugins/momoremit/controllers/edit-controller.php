@@ -276,7 +276,6 @@ $postdata['updated_by'] = $user_id;
 $cashdrawerClosingBalance = null;
 $ecashClosingBalance = null;
 $approvedEcashChannelKey = null;
-$approvedEcashSharedAccountKey = null;
 $approvedEcashOpeningBalance = 0.0;
 $dbMutation = new \Core\Database;
 
@@ -323,63 +322,52 @@ try {
 
                 $bankName = (string)($postdata['bank_name'] ?? ($row->bank_name ?? ''));
                 $simType = (string)($postdata['sim_type'] ?? ($row->sim_type ?? ''));
-                $sharedBankBalance = strcasecmp($network, 'GHANAPAY') === 0
-                    && strcasecmp(trim($simType), 'Bank') === 0
-                    ? momoremits_shared_bank_balance($bankName)
-                    : null;
-                if (!empty($sharedBankBalance)) {
-                    $approvedEcashSharedAccountKey = (string)($sharedBankBalance['account_key'] ?? '');
-                    $resolvedKey = momoremits_ecash_channel_candidates($network, $bankName, $simType)[0]
-                        ?? ('ECASH_' . $approvedEcashSharedAccountKey);
-                    $currentBalance = (float)($sharedBankBalance['closing_balance'] ?? 0);
-                } else {
-                    $resolvedKey = momoremits_resolve_ecash_channel_key(
+                $resolvedKey = momoremits_resolve_ecash_channel_key(
+                    $drawer_id,
+                    $drawerUserId,
+                    $network,
+                    $bankName,
+                    $simType
+                );
+                $dbBalGuard = new \Core\Database;
+                $rows = [];
+                if ($resolvedKey !== null) {
+                    $rows = $dbBalGuard->query(
+                        "SELECT closing_balance
+                         FROM drawer_balances
+                         WHERE drawer_id = :drawer_id
+                           AND user_id = :user_id
+                           AND channel_type = 'ecash'
+                           AND channel_key = :channel_key
+                         ORDER BY id DESC
+                         LIMIT 1",
+                        [
+                            'drawer_id' => $drawer_id,
+                            'user_id' => $drawerUserId,
+                            'channel_key' => $resolvedKey,
+                        ]
+                    );
+                }
+
+                if (empty($rows)
+                    && strcasecmp($network, 'GHANAPAY') === 0
+                    && strcasecmp(trim($simType), 'Bank') === 0) {
+                    $priorBalance = momoremits_find_prior_ecash_balance(
                         $drawer_id,
                         $drawerUserId,
-                        $network,
-                        $bankName,
-                        $simType
+                        momoremits_ecash_channel_candidates($network, $bankName, $simType)
                     );
-                    $dbBalGuard = new \Core\Database;
-                    $rows = [];
-                    if ($resolvedKey !== null) {
-                        $rows = $dbBalGuard->query(
-                            "SELECT closing_balance
-                             FROM drawer_balances
-                             WHERE drawer_id = :drawer_id
-                               AND user_id = :user_id
-                               AND channel_type = 'ecash'
-                               AND channel_key = :channel_key
-                             ORDER BY id DESC
-                             LIMIT 1",
-                            [
-                                'drawer_id' => $drawer_id,
-                                'user_id' => $drawerUserId,
-                                'channel_key' => $resolvedKey,
-                            ]
-                        );
+                    if (!empty($priorBalance)) {
+                        $resolvedKey = (string)($priorBalance['channel_key'] ?? '');
+                        $approvedEcashOpeningBalance = (float)($priorBalance['closing_balance'] ?? 0);
+                        $rows = [(object)['closing_balance' => $approvedEcashOpeningBalance]];
                     }
-
-                    if (empty($rows)
-                        && strcasecmp($network, 'GHANAPAY') === 0
-                        && strcasecmp(trim($simType), 'Bank') === 0) {
-                        $priorBalance = momoremits_find_prior_ecash_balance(
-                            $drawer_id,
-                            $drawerUserId,
-                            momoremits_ecash_channel_candidates($network, $bankName, $simType)
-                        );
-                        if (!empty($priorBalance)) {
-                            $resolvedKey = (string)($priorBalance['channel_key'] ?? '');
-                            $approvedEcashOpeningBalance = (float)($priorBalance['closing_balance'] ?? 0);
-                            $rows = [(object)['closing_balance' => $approvedEcashOpeningBalance]];
-                        }
-                    }
-
-                    if (empty($rows)) {
-                        throw new \RuntimeException('No current or prior cashdrawer balance was found for channel ' . ($resolvedKey ?? 'selected e-cash/bank') . '.');
-                    }
-                    $currentBalance = (float)($rows[0]->closing_balance ?? 0);
                 }
+
+                if (empty($rows)) {
+                    throw new \RuntimeException('No current or prior cashdrawer balance was found for channel ' . ($resolvedKey ?? 'selected e-cash/bank') . '.');
+                }
+                $currentBalance = (float)($rows[0]->closing_balance ?? 0);
 
                 $approvedEcashOpeningBalance = $currentBalance;
                 $approvedEcashChannelKey = $resolvedKey;
@@ -492,17 +480,7 @@ try {
                             (string)($postdata['bank_name'] ?? ($row->bank_name ?? '')),
                             (string)($postdata['sim_type'] ?? ($row->sim_type ?? ''))
                         );
-                        if ($approvedEcashSharedAccountKey !== null) {
-                            $ecashClosingBalance = momoremits_record_shared_ecash_debit(
-                                $drawer_id,
-                                $drawerUserId,
-                                (string)$channelKey,
-                                $approvedEcashOpeningBalance,
-                                $ecashAmount,
-                                (int)$row->id,
-                                (string)$postdata['transaction_status']
-                            );
-                        } elseif ($channelKey !== null) {
+                        if ($channelKey !== null) {
                             $rowsBal = $dbBal->query(
                                 "SELECT *
                                  FROM drawer_balances
@@ -575,9 +553,6 @@ try {
                     }
                 }
             } catch (\Throwable $e) {
-                if ($approvedEcashSharedAccountKey !== null) {
-                    throw $e;
-                }
                 // Keep legacy behavior: do not block if aggregate e-cash row update fails.
             }
         }
