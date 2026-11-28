@@ -163,9 +163,7 @@ try {
 		if ($linkReceiveId > 0) {
 			$db->query(
 				"UPDATE cashpickups
-				 SET approval_status = 'pending',
-				     approved_by = NULL,
-				     approved_at = NULL,
+				 SET approval_status = 'acknowledged',
 				     transaction_status = 'Pending payout',
 				     denial_reason = :denial_reason,
 				     updated_by = :updated_by,

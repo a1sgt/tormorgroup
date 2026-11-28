@@ -84,11 +84,11 @@ if ($assignToUserId <= 0) {
 }
 if (!$isAdminCreator) {
 	try {
-		if (!\CashpickupPermissions\is_eligible_approver($db, $creatorId, $approvalAssigneeId, true)) {
-			$cashpickup->errors['approval_assigned_to'] = 'Select an admin to acknowledge this credit payout.';
+		if (!\CashpickupPermissions\is_eligible_approver($db, $creatorId, $approvalAssigneeId)) {
+			$cashpickup->errors['approval_assigned_to'] = 'Select a higher-role approver to acknowledge this credit payout.';
 		}
 	} catch (\Throwable $e) {
-		$cashpickup->errors['approval_assigned_to'] = 'Unable to verify the selected admin.';
+		$cashpickup->errors['approval_assigned_to'] = 'Unable to verify the selected higher-role approver.';
 	}
 }
 

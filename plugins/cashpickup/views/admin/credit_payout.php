@@ -28,7 +28,7 @@
 		try {
 			require_once plugin_path('helpers/permissions.php');
 			$approvalSession = get_session();
-			$creditApprovers = \CashpickupPermissions\eligible_approvers($db, (int)($approvalSession->id ?? 0), true);
+			$creditApprovers = \CashpickupPermissions\eligible_approvers($db, (int)($approvalSession->id ?? 0));
 			$paidOutExpr = "(CASE
 				WHEN LOWER(transaction_side) = 'pay'
 					AND " . \CashpickupLedger\normalized_cashpickup_credit_mode_sql() . " <> 'credit'
@@ -190,9 +190,9 @@
 				</div>
 				<?php if (!user_can('is_admin')): ?>
 					<div class="col-12 col-md-6">
-						<label class="form-label">Assign admin to acknowledge</label>
+						<label class="form-label">Assign higher-role approver to acknowledge</label>
 						<select name="approval_assigned_to" class="form-select" required>
-							<option value="">---Select an admin---</option>
+							<option value="">---Select a higher-role approver---</option>
 							<?php foreach ($creditApprovers as $approver): ?>
 								<?php $approverName = trim($approver->first_name . ' ' . $approver->last_name); ?>
 								<option value="<?=esc((string)$approver->id)?>" <?=((string)old_value('approval_assigned_to') === (string)$approver->id) ? 'selected' : ''?>>

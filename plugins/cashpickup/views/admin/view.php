@@ -79,11 +79,14 @@
 		|| $isOperationsManager);
 	$isPendingApprovalTask = in_array($approvalStatus, ['pending', 'draft'], true)
 		|| str_starts_with(strtolower(trim((string)($row->transaction_status ?? ''))), 'pending');
+	$isCreditApprovalTask = $isCreditPayout
+		&& in_array($approvalStatus, ['pending', 'draft'], true)
+		&& $isAssignedApprover;
 	$canApproveCashpickup = !$isModal
 		&& $canApproveDeny
-		&& ($isAssignedApprover || ($approvalAssigneeId <= 0 && $isPendingApprovalTask))
+		&& ($isCreditApprovalTask || ($isAssignedApprover || ($approvalAssigneeId <= 0 && $isPendingApprovalTask)))
 		&& in_array($approvalStatus, ['pending', 'draft'], true)
-		&& !$isCreditPayout
+		&& (!$isCreditPayout || $isCreditApprovalTask)
 		&& preg_match('/denied|deny|rejected|reject|declined|decline|cancelled|canceled|reversed/i', $cancelStatuses) !== 1;
 	$canRejectCashpickup = $canApproveCashpickup;
 	$canEditCashpickup = (user_can('is_admin') || user_can('is_manager'));
@@ -535,7 +538,9 @@
 			$fullyPaid = $remaining_balance <= 0.00001;
 			if ($isCreditPayout && $approvalStatus !== 'denied' && !$fullyPaid) {
 				$displayApprovalStatus = 'pending';
-				$displayApprovalText = 'Pending payout';
+				$displayApprovalText = $approvalStatus === 'acknowledged'
+					? 'Awaiting agent payout'
+					: (in_array($approvalStatus, ['pending', 'draft'], true) ? 'Awaiting higher-role approval' : 'Pending payout');
 			}
 			if (function_exists('CashpickupTransferAllocation\\get_transfer_allocation')) {
 				$allocation = \CashpickupTransferAllocation\get_transfer_allocation($dbP, (int)($row->id ?? 0), (int)$assignedId);
@@ -654,6 +659,10 @@
 	.cashpickup-view-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}
 	.cashpickup-view-actions form{margin:0}
 	.cashpickup-view-export{width:2.75rem;min-width:2.75rem;text-align:center}
+	.cashpickup-payout-history thead th{background:var(--bs-tertiary-bg);color:var(--bs-secondary-color);font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+	.cashpickup-payout-history td{padding:.85rem 1rem}
+	.cashpickup-payout-history tbody tr:last-child td{border-bottom:0}
+	.cashpickup-payout-amount{min-width:14rem}
 	@media(max-width:991.98px){
 		.cashpickup-view-actions{justify-content:flex-start;width:100%;padding-top:.25rem}
 		.cashpickup-view-actions>.btn,
@@ -666,6 +675,7 @@
 		.cashpickup-view-actions>.btn:not(.cashpickup-view-export),
 		.cashpickup-view-actions>form>.btn{width:100%;white-space:normal}
 		.cashpickup-view-actions>.cashpickup-view-export{flex:0 0 2.75rem}
+		.cashpickup-payout-history td{padding:.7rem .65rem}
 	}
 </style>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -701,7 +711,7 @@
 			<?php if($customerLedgerId > 0): ?>
 				<input type="hidden" name="customer_id" value="<?=$customerLedgerId?>">
 			<?php endif; ?>
-			<button class="btn btn-success" type="submit"><i class="fa fa-check me-1" aria-hidden="true"></i>Approve</button>
+			<button class="btn btn-success" type="submit"><i class="fa fa-check me-1" aria-hidden="true"></i><?=$isCreditApprovalTask ? 'Approve & release to agent' : 'Approve'?></button>
 		</form>
 	<?php endif; ?>
 	<?php if($canRejectCashpickup): ?>
@@ -1170,16 +1180,21 @@
 
 				<?php if(!empty($payouts) && is_array($payouts)): ?>
 					<hr class="my-3">
-					<div class="fw-semibold mb-2">Payout history</div>
-					<div class="table-responsive">
-						<table class="table table-sm mb-0">
+					<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+						<div>
+							<h5 class="fw-bold mb-1">Payout history</h5>
+							<div class="small text-body-secondary">Review each payout and complete its approval action here.</div>
+						</div>
+						<span class="badge rounded-pill text-bg-light border"><?=count($payouts)?> payout<?=count($payouts) === 1 ? '' : 's'?></span>
+					</div>
+					<div class="table-responsive border rounded-3">
+						<table class="table table-hover align-middle mb-0 cashpickup-payout-history">
 							<thead>
 								<tr>
 									<th>Date</th>
-									<th class="text-end">Requested</th>
-									<th>Confirmed by</th>
-									<th class="text-end">View</th>
-									<th class="text-end">Action</th>
+									<th>Payout details</th>
+									<th>Approval</th>
+									<th class="text-end">Actions</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -1194,21 +1209,22 @@
 										}
 									?>
 									<tr>
-										<td><?=esc($p->date_created ?? '')?></td>
-										<td class="text-end">
-											<div class="fw-semibold"><?=number_format((float)($p->amount_requested ?? 0), 2)?></div>
-											<div class="small text-body-secondary">Charge: <?=number_format((float)($p->pickup_charge ?? 0), 2)?></div>
-											<div class="small text-body-secondary">Paid out: <?=number_format((float)($p->amount_paid_out ?? 0), 2)?></div>
+										<td class="text-nowrap">
+											<div class="fw-semibold"><?=esc(get_date_time($p->date_created ?? '') ?: (string)($p->date_created ?? ''))?></div>
+										</td>
+										<td class="cashpickup-payout-amount">
+											<div class="fw-bold">GH₵ <?=number_format((float)($p->amount_requested ?? 0), 2)?></div>
+											<div class="small text-body-secondary"><?=esc(trim((string)($p->payment_method ?? '')) !== '' ? (string)$p->payment_method : 'Payment method pending')?></div>
+											<div class="small text-body-secondary">Paid: GH₵ <?=number_format((float)($p->amount_paid_out ?? 0), 2)?> <span class="mx-1">·</span> Charge: GH₵ <?=number_format((float)($p->pickup_charge ?? 0), 2)?></div>
+											<div class="small text-body-secondary">Confirmed by <?=esc(trim((string)($p->confirmed_by ?? '')) !== '' ? (string)$p->confirmed_by : '—')?></div>
 										</td>
 										<td>
-											<div class="fw-semibold"><?=esc(trim((string)($p->payment_method ?? '')) !== '' ? (string)$p->payment_method : '—')?></div>
-											<div class="small text-body-secondary">Confirmed by: <?=esc(trim((string)($p->confirmed_by ?? '')) !== '' ? (string)$p->confirmed_by : '—')?></div>
 											<?php if($pApproval === 'approved'): ?>
-												<span class="badge bg-success">Approved</span>
+												<span class="badge rounded-pill text-bg-success"><i class="fa fa-check me-1" aria-hidden="true"></i>Approved</span>
 											<?php elseif($pApproval === 'reversed'): ?>
-												<span class="badge bg-danger">Reversed</span>
+												<span class="badge rounded-pill text-bg-secondary">Reversed</span>
 											<?php elseif($pApproval === 'denied'): ?>
-												<span class="badge bg-danger">Denied</span>
+												<span class="badge rounded-pill text-bg-danger">Denied</span>
 												<?php if($shortfallLabel !== ''): ?>
 													<div class="small fw-semibold text-danger mt-1">Shortfall: <?=esc($shortfallLabel)?></div>
 												<?php endif; ?>
@@ -1216,19 +1232,18 @@
 													<div class="small text-danger mt-1"><?=esc($denyReason)?></div>
 												<?php endif; ?>
 											<?php else: ?>
-												<span class="badge bg-warning text-dark">Pending</span>
+												<span class="badge rounded-pill text-bg-warning"><i class="fa fa-clock me-1" aria-hidden="true"></i>Awaiting approval</span>
 											<?php endif; ?>
 										</td>
-										<td class="text-end">
+										<td class="text-end text-nowrap">
 											<button
 												type="button"
-												class="btn btn-sm btn-outline-primary js-payout-open"
+												class="btn btn-sm btn-outline-primary"
 												data-bs-toggle="modal"
 												data-bs-target="#cashpickupPayoutViewModal"
 												data-view-url="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/view/<?=esc($p->id)?>?modal=1"
-											>Open</button>
-										</td>
-										<td class="text-end">
+												aria-label="View payout details"
+											><i class="fa fa-eye me-1" aria-hidden="true"></i>Details</button>
 											<?php
 												$payoutApproverId = (int)($p->approval_assigned_to ?? 0);
 												$canApprovePayout = $canApproveDeny
@@ -1237,17 +1252,16 @@
 													&& $payoutApproverId === $user_id;
 											?>
 											<?php if($canApprovePayout): ?>
-												<form method="post" action="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/approve/<?=esc($p->id)?>" class="d-inline">
-													<?=$csrfField?>
-													<button class="btn btn-sm btn-success" type="submit" title="Approve"><i class="fa fa-check"></i></button>
-												</form>
-												<form method="post" action="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/deny/<?=esc($p->id)?>" class="d-inline js-deny-form">
-													<?=$csrfField?>
-													<input type="hidden" name="denial_reason" value="">
-													<button class="btn btn-sm btn-danger" type="submit" title="Deny"><i class="fa fa-times"></i></button>
-												</form>
+												<button class="btn btn-sm btn-success ms-1" type="submit" form="cashpickupPayoutApproveForm-<?=esc((string)$p->id)?>" aria-label="Approve payout #<?=esc((string)$p->id)?>">
+													<i class="fa fa-check me-1" aria-hidden="true"></i>Approve
+												</button>
+												<button class="btn btn-sm btn-outline-danger ms-1" type="button" data-cashpickup-payout-deny
+													data-deny-url="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/deny/<?=esc($p->id)?>"
+													data-transaction-id="<?=esc((string)$p->id)?>">
+													<i class="fa fa-times me-1" aria-hidden="true"></i>Reject
+												</button>
 											<?php else: ?>
-												<span class="text-muted">---</span>
+												<span class="text-body-secondary small ms-1">No action required</span>
 											<?php endif; ?>
 										</td>
 									</tr>
@@ -1255,13 +1269,92 @@
 							</tbody>
 						</table>
 					</div>
+					<?php foreach($payouts as $p): ?>
+						<?php
+							$formApproval = strtolower(trim((string)($p->approval_status ?? 'pending')));
+							if ($formApproval === '') $formApproval = 'pending';
+							$formApproverId = (int)($p->approval_assigned_to ?? 0);
+						?>
+						<?php if($canApproveDeny && $formApproval === 'pending' && $formApproverId > 0 && $formApproverId === $user_id): ?>
+							<form id="cashpickupPayoutApproveForm-<?=esc((string)$p->id)?>" class="js-payout-approve-form" method="post" action="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/approve/<?=esc($p->id)?>">
+							<?=$csrfField?>
+								<input type="hidden" name="return_to_parent" value="1">
+								<input type="hidden" name="parent_receive_id" value="<?=esc((string)($row->id ?? 0))?>">
+							</form>
+						<?php endif; ?>
+					<?php endforeach; ?>
+					<?php if($canApproveDeny): ?>
+						<div class="modal fade" id="cashpickupPayoutDenyModal" tabindex="-1" aria-labelledby="cashpickupPayoutDenyTitle" aria-hidden="true">
+							<div class="modal-dialog modal-dialog-centered">
+								<div class="modal-content border-0 shadow">
+									<div class="modal-header bg-body-tertiary">
+										<div>
+											<h5 class="modal-title fw-bold mb-1" id="cashpickupPayoutDenyTitle">Reject payout</h5>
+											<div class="small text-body-secondary">Payout <span class="fw-semibold" id="cashpickupPayoutDenyId">—</span></div>
+										</div>
+										<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+									</div>
+									<form method="post" id="cashpickupPayoutDenyForm" action="">
+										<div class="modal-body">
+											<?=$csrfField?>
+											<input type="hidden" name="return_to_parent" value="1">
+											<input type="hidden" name="parent_receive_id" value="<?=esc((string)($row->id ?? 0))?>">
+											<label class="form-label fw-semibold" for="cashpickupPayoutDenyReason">Reason for rejection <span class="text-danger">*</span></label>
+											<textarea class="form-control" id="cashpickupPayoutDenyReason" name="denial_reason" rows="3" maxlength="500" required placeholder="Add a short reason so the agent knows what to correct."></textarea>
+										</div>
+										<div class="modal-footer">
+											<button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep payout</button>
+											<button type="submit" class="btn btn-danger" id="cashpickupPayoutDenySubmit"><i class="fa fa-times me-1" aria-hidden="true"></i>Reject payout</button>
+										</div>
+									</form>
+								</div>
+							</div>
+						</div>
+						<script>
+							(function(){
+								const modalEl = document.getElementById('cashpickupPayoutDenyModal');
+								const formEl = document.getElementById('cashpickupPayoutDenyForm');
+								const reasonEl = document.getElementById('cashpickupPayoutDenyReason');
+								const payoutIdEl = document.getElementById('cashpickupPayoutDenyId');
+								const submitEl = document.getElementById('cashpickupPayoutDenySubmit');
+								if(!modalEl || !formEl) return;
+								document.addEventListener('click', function(event){
+									const trigger = event.target instanceof Element ? event.target.closest('[data-cashpickup-payout-deny]') : null;
+									if(!trigger) return;
+									formEl.action = trigger.getAttribute('data-deny-url') || '';
+									if(payoutIdEl) payoutIdEl.textContent = '#' + (trigger.getAttribute('data-transaction-id') || '');
+									if(reasonEl) reasonEl.value = '';
+									if(submitEl) submitEl.disabled = false;
+									window.bootstrap?.Modal?.getOrCreateInstance(modalEl).show();
+								});
+								modalEl.addEventListener('shown.bs.modal', function(){ reasonEl?.focus(); });
+								formEl.addEventListener('submit', function(){
+									if(submitEl){
+										submitEl.disabled = true;
+										submitEl.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Submitting...';
+									}
+								});
+								document.addEventListener('submit', function(event){
+									const form = event.target;
+									if(!(form instanceof HTMLFormElement) || !form.classList.contains('js-payout-approve-form')) return;
+									const button = event.submitter instanceof HTMLButtonElement
+										? event.submitter
+										: document.querySelector('[form="' + form.id + '"]');
+									if(button){
+										button.disabled = true;
+										button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Approving...';
+									}
+								});
+							})();
+						</script>
+					<?php endif; ?>
 				<?php else: ?>
 					<div class="text-muted">No payouts yet.</div>
 				<?php endif; ?>
 				<div class="mt-3">
 					<?php
 						$currentUserAllocationRemaining = (float)($currentUserAllocationRemaining ?? 0.0);
-						$canAddPayout = (!$fullyPaid && ($approvalStatus === 'approved' || ($isCreditPayout && $displayApprovalStatus === 'pending')))
+						$canAddPayout = (!$fullyPaid && ($approvalStatus === 'approved' || ($isCreditPayout && $approvalStatus === 'acknowledged')))
 							&& !(user_can('is_manager') || user_can('is_admin'))
 							&& (
 								$currentUserAllocationRemaining > 0.00001
@@ -1269,7 +1362,7 @@
 							);
 					?>
 					<?php if($canAddPayout): ?>
-						<?php if($approvalStatus === 'approved' || ($isCreditPayout && $displayApprovalStatus === 'pending')): ?>
+						<?php if($approvalStatus === 'approved' || ($isCreditPayout && $approvalStatus === 'acknowledged')): ?>
 							<a class="btn btn-warning" href="<?=$isCreditPayout || $customerLedgerId <= 0 ? ROOT.'/'.$admin_route.'/'.$plugin_route.'/payout/'.esc((string)($row->id ?? 0)) : ROOT.'/'.$admin_route.'/'.$plugin_route.'/customer/'.esc((string)$customerLedgerId).'#withdraw-section'?>"><i class="fa fa-money-bill-wave"></i> Add payout</a>
 						<?php else: ?>
 							<button class="btn btn-warning" type="button" disabled title="Cashpickup is not approved">

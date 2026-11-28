@@ -522,7 +522,7 @@
 					: $getAllocationRemaining((int)($tx->id ?? 0));
 				$canPayoutThis = (
 					($approvalStatus === 'approved' && $allocationRemaining > 0.00001)
-					|| ($isCreditPayout && $assignedTo === (int)$user_id && $approvalStatus === 'pending')
+					|| ($isCreditPayout && $assignedTo === (int)$user_id && in_array($approvalStatus, ['acknowledged', 'approved'], true))
 				);
 				if ($canPayoutThis) {
 					$payoutCandidate = (int)($tx->id ?? 0);
@@ -594,7 +594,7 @@
 				$canPayoutThis = !$isManagerOrAdmin
 					&& (
 						($approvalStatusRaw === 'approved' && $allocationRemaining > 0.00001)
-						|| ($isCreditPayout && $assignedTo === (int)$user_id && $displayApprovalStatus === 'pending')
+						|| ($isCreditPayout && !$fullyPaid && $assignedTo === (int)$user_id && in_array($approvalStatusRaw, ['acknowledged', 'approved'], true))
 					);
 				$canApproveThis = $canApproveDeny
 					&& $approvalStatusRaw === 'pending'

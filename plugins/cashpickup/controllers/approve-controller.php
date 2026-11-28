@@ -49,15 +49,18 @@ if (empty($row)) {
 $approvalAssigneeId = (int)($row->approval_assigned_to ?? 0);
 $prevApproval = strtolower(trim((string)($row->approval_status ?? 'pending')));
 if ($prevApproval === '') $prevApproval = 'pending';
+$side = strtolower(trim((string)($row->transaction_side ?? '')));
+$isCreditReceive = $side === 'receive' && strtolower(trim((string)($row->credit_mode ?? ''))) === 'credit';
 $isPendingApprovalTask = in_array($prevApproval, ['pending', 'draft'], true)
 	|| str_starts_with(strtolower(trim((string)($row->transaction_status ?? ''))), 'pending');
-if (($approvalAssigneeId > 0 && $approvalAssigneeId !== $actorId)
-	|| ($approvalAssigneeId <= 0 && !$isPendingApprovalTask)) {
+if ($isCreditReceive
+	? (!in_array($prevApproval, ['pending', 'draft'], true) || $approvalAssigneeId <= 0 || $approvalAssigneeId !== $actorId)
+	: (($approvalAssigneeId > 0 && $approvalAssigneeId !== $actorId)
+		|| ($approvalAssigneeId <= 0 && !$isPendingApprovalTask))) {
 	message_fail('Only the assigned approver can approve this transaction.');
 	redirect($admin_route.'/'.$plugin_route.'/view/'.$id);
 }
 
-$side = strtolower(trim((string)($row->transaction_side ?? '')));
 $source = strtolower(trim((string)($row->source ?? '')));
 if ($source === 'customer_withdrawal') {
 	$rowCustomerId = (int)($row->customer_id ?? 0);
@@ -70,7 +73,15 @@ $approvalReturnPath = $returnToView
 	: (in_array($source, ['customer_withdrawal', 'customer_transfer'], true) && $returnCustomerId > 0
 		? $admin_route.'/'.$plugin_route.'/customer/'.$returnCustomerId
 		: $admin_route.'/'.$plugin_route.'/view/'.(int)($row->receive_id ?? 0));
-$isCreditReceive = $side === 'receive' && strtolower(trim((string)($row->credit_mode ?? ''))) === 'credit';
+$returnToParent = (string)($postdata['return_to_parent'] ?? '') === '1';
+$parentReceiveId = (int)($postdata['parent_receive_id'] ?? 0);
+$validParentReturn = $returnToParent
+	&& $side === 'pay'
+	&& $parentReceiveId > 0
+	&& $parentReceiveId === (int)($row->receive_id ?? 0);
+if ($validParentReturn) {
+	$approvalReturnPath = $admin_route.'/'.$plugin_route.'/view/'.$parentReceiveId;
+}
 $notifyApprovalEvent = static function(string $status, string $nextAction, string $reason = '') use ($row, $side, $actorId, $admin_route, $plugin_route): void {
 	$notificationRecord = array_merge((array)$row, [
 		'approval_status' => $status,
@@ -91,45 +102,29 @@ $notifyApprovalEvent = static function(string $status, string $nextAction, strin
 };
 
 if ($isCreditReceive) {
-	try {
-		$dbCheck = new \Core\Database;
-		$requiredAmount = (float)($row->amount_involved ?? 0);
-		$paidRows = $dbCheck->query(
-			"SELECT COALESCE(SUM(COALESCE(amount_paid_out,0) + COALESCE(pickup_charge,0)),0) AS paid
-			 FROM cashpickups
-			 WHERE (deleted IS NULL OR deleted = 0)
-			 AND LOWER(transaction_side) = 'pay'
-			 AND receive_id = :rid
-			 AND LOWER(COALESCE(transaction_status,'')) = 'approved'
-			 AND (confirmed_by IS NOT NULL AND confirmed_by != '')
-			 AND COALESCE(amount_paid_out,0) > 0
-			 AND (
-			 	approval_status IS NULL
-			 	OR approval_status = ''
-			 	OR LOWER(approval_status) IN ('approved','pending')
-			 )
-			 LIMIT 1",
-			['rid' => $id]
-		) ?: [];
-		$alreadyPaid = (float)($paidRows[0]->paid ?? 0);
-		$isSettled = $requiredAmount > 0.00001 && $alreadyPaid >= ($requiredAmount - 0.00001);
-		if (!$isSettled) {
-			$cashpickup->update($id, [
-				'approval_status' => 'pending',
-				'approved_by' => null,
-				'approved_at' => null,
-				'transaction_status' => 'Pending payout',
-				'denial_reason' => null,
-				'updated_by' => $actorId,
-				'date_updated' => date('Y-m-d H:i:s'),
-			]);
-			message_fail('Credit payout remains pending until the assigned user fully pays it out.');
-			redirect($admin_route.'/'.$plugin_route.'/view/'.$id);
-		}
-	} catch (\Throwable $e) {
-		message_fail('Credit payout remains pending until the assigned user fully pays it out.');
+	$acknowledgedAt = date('Y-m-d H:i:s');
+	$cashpickup->update($id, [
+		'approval_status' => 'acknowledged',
+		'approval_assigned_to' => null,
+		'approved_by' => $actorId,
+		'approved_at' => $acknowledgedAt,
+		'transaction_status' => 'Pending payout',
+		'denial_reason' => null,
+		'updated_by' => $actorId,
+		'date_updated' => $acknowledgedAt,
+	]);
+	if (!empty($cashpickup->has_error)) {
+		message_fail('Unable to acknowledge the credit payout.');
 		redirect($admin_route.'/'.$plugin_route.'/view/'.$id);
 	}
+	\CashpickupActivity\record(
+		'acknowledged',
+		$actorId,
+		'Credit payout #' . $id . ' acknowledged by its assigned higher-role approver.'
+	);
+	$notifyApprovalEvent('acknowledged', 'The assigned Momo agent can now complete the credit payout.');
+	message_success('Credit payout acknowledged. The assigned agent can now complete the payout.');
+	redirect($admin_route.'/'.$plugin_route.'/view/'.$id);
 }
 
 if ($side === 'pay' && $prevApproval !== 'approved') {
@@ -816,6 +811,8 @@ $notifyApprovalEvent(
 message_success('Cashpickup approved');
 if ($returnToView) {
 	redirect($admin_route.'/'.$plugin_route.'/view/'.$id);
+} elseif ($validParentReturn) {
+	redirect($approvalReturnPath);
 } elseif ($returnCustomerId > 0) {
 	redirect($admin_route.'/'.$plugin_route.'/customer/'.$returnCustomerId);
 } else {

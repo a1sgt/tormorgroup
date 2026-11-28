@@ -186,6 +186,7 @@ function is_general_manager(Database $db, int $userId): bool
 function can_assign_customer_payout(Database $db, int $userId): bool
 {
 	return \user_can('is_admin')
+		|| \user_can('is_manager')
 		|| is_operations_manager($db, $userId)
 		|| is_general_manager($db, $userId);
 }

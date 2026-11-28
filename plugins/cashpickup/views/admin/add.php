@@ -726,8 +726,8 @@
 							<?php foreach($denomsOut as $d): ?>
 								<tr data-denomination="<?=$d?>">
 									<td class="px-3">GHS <?=esc($d)?></td>
-									<td><input type="number" class="form-control p-1 count-input-out" placeholder="0" min="0" step="1"></td>
-									<td><input type="text" class="form-control p-1 volume-input-out" placeholder="0.00" readonly></td>
+									<td><input type="number" class="form-control p-1 count-input count-input-out" placeholder="0" min="0" step="1"></td>
+									<td><input type="text" class="form-control p-1 volume-input volume-input-out" placeholder="0.00" readonly></td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>

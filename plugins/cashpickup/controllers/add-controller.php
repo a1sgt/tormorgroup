@@ -324,13 +324,9 @@ if ($side === 'pay') {
 			 AND (
 			 	(approval_status IS NULL OR approval_status = '' OR LOWER(approval_status) = 'approved')
 			 	OR (
-                	LOWER(TRIM(COALESCE(credit_mode,''))) = 'credit'
+					LOWER(TRIM(COALESCE(credit_mode,''))) = 'credit'
 			 		AND assigned_user_id = :actor_id
-			 		AND (
-			 			approval_status IS NULL
-			 			OR approval_status = ''
-			 			OR LOWER(approval_status) IN ('pending','approved')
-			 		)
+					AND LOWER(approval_status) IN ('acknowledged','approved')
 			 		AND LOWER(COALESCE(transaction_status,'')) IN ('pending payout','approved')
 			 	)
 			 )

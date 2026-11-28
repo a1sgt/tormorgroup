@@ -1182,7 +1182,7 @@ add_action('basic-admin_main_content',function(){
 				$isCreditPayout = strtolower(trim((string)($receiveRow->credit_mode ?? ''))) === 'credit';
 				if($recvApproval === '') $recvApproval = 'pending';
 				$canOpenPendingCreditPayout = $isCreditPayout
-					&& in_array($recvApproval, ['pending', 'approved'], true)
+					&& in_array($recvApproval, ['acknowledged', 'approved'], true)
 					&& in_array($recvStatus, ['', 'pending payout', 'approved'], true);
 				if($recvApproval !== 'approved' && !$canOpenPendingCreditPayout){
 					$ses->set('error', 'This cashpickup is not approved and cannot be paid out');

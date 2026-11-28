@@ -690,7 +690,7 @@
 												$canPayoutThis = !$isManagerOrAdmin 
 													&& (
 														($approvalStatus === 'approved' && $allocationRemaining > 0.00001)
-														|| ($isCreditPayout && $assignedTo === (int)$user_id && $displayApprovalStatus === 'pending')
+														|| ($isCreditPayout && !$fullyPaid && $assignedTo === (int)$user_id && in_array($approvalStatus, ['acknowledged', 'approved'], true))
 													);
 											?>
 											<?php if($canAssignThis): ?>
@@ -882,7 +882,7 @@
 											$canPayoutThis = !$isManagerOrAdmin 
 												&& (
 													($approvalStatus === 'approved' && $allocationRemaining > 0.00001)
-													|| ($isCreditPayout && $assignedTo === (int)$user_id && $displayApprovalStatus === 'pending')
+													|| ($isCreditPayout && !$fullyPaid && $assignedTo === (int)$user_id && in_array($approvalStatus, ['acknowledged', 'approved'], true))
 												);
 										?>
 										<?php if($canAssignThis): ?>
