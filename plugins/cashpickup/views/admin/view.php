@@ -656,6 +656,8 @@
 	}
 ?>
 
+<?php require_once plugin_path('views/admin/select-badges.php'); ?>
+
 <style>
 	.cashpickup-view-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}
 	.cashpickup-view-actions form{margin:0}

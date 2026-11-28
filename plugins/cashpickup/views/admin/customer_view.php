@@ -905,6 +905,8 @@
 
 <?php if($isAjax){ $renderTxResults(); return; } ?>
 
+<?php require_once plugin_path('views/admin/select-badges.php'); ?>
+
 <style>
 	.cashpickup-customer-tabs{
 		gap:.35rem;

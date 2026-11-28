@@ -1710,6 +1710,8 @@ else:
 	return; 
 } ?>
 
+<?php require_once plugin_path('views/admin/select-badges.php'); ?>
+
 <style>
 	.cashpickup-metrics-details>summary{list-style:none;cursor:pointer}
 	.cashpickup-metrics-details>summary::-webkit-details-marker{display:none}

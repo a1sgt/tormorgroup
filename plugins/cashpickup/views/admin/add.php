@@ -1,4 +1,5 @@
 <?php if(user_can('add_cashpickup') || (!empty($is_edit_mode) && (user_can('is_admin') || user_can('is_manager')))): ?>
+	<?php require_once plugin_path('views/admin/select-badges.php'); ?>
 	<style>
 		form {
 			margin-top: 40px !important;

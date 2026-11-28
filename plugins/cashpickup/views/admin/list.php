@@ -937,6 +937,8 @@
 
 <?php if($isAjax){ $renderResults(); return; } ?>
 
+<?php require_once plugin_path('views/admin/select-badges.php'); ?>
+
 <div class="d-flex align-items-center justify-content-between mb-3">
 	<div>
 		<h4 class="mb-0">Cash Pickup</h4>

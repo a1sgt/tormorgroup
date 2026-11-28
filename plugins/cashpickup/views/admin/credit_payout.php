@@ -2,6 +2,8 @@
 	<div class="alert alert-danger text-center">Access denied.</div>
 <?php else: ?>
 
+<?php require_once plugin_path('views/admin/select-badges.php'); ?>
+
 <?php
 	require_once plugin_path('helpers/customer-ledger.php');
 	$db = new \Core\Database;
