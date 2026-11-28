@@ -409,6 +409,124 @@ if(!function_exists('admin_settings_record_cfa_rate_history'))
 	}
 }
 
+if(!function_exists('admin_settings_currency_image_denominations'))
+{
+	function admin_settings_currency_image_denominations(): array
+	{
+		return [
+			'GHS' => ['200', '100', '50', '20', '10', '5', '2', '1', '0.5', '0.2', '0.1'],
+			'CFA' => ['10000', '5000', '2000', '1000', '500', '200', '100', '50', '20', '10', '5', '2', '1'],
+		];
+	}
+}
+
+if(!function_exists('admin_settings_currency_image_maps'))
+{
+	function admin_settings_currency_default_image_maps(): array
+	{
+		return [
+			'GHS' => [
+				'1' => 'plugins/airtimebundle/assets/images/currency/1-cedi.png',
+				'2' => 'plugins/airtimebundle/assets/images/currency/2-cedi.jpg',
+				'5' => 'plugins/airtimebundle/assets/images/currency/5-cedi.png',
+				'10' => 'plugins/airtimebundle/assets/images/currency/10-cedi.png',
+				'20' => 'plugins/airtimebundle/assets/images/currency/20-cedi.png',
+				'50' => 'plugins/airtimebundle/assets/images/currency/50-cedi.jpg',
+			],
+			'CFA' => [],
+		];
+	}
+
+	function admin_settings_currency_image_maps(?object $row = null, bool $includeDefaults = true): array
+	{
+		if($row === null){
+			try {
+				$db = new \Core\Database;
+				$rows = $db->query('SELECT currency_ghs_images, currency_cfa_images FROM settings ORDER BY id DESC LIMIT 1');
+				$row = $rows[0] ?? null;
+			} catch (\Throwable $e) {
+				$row = null;
+			}
+		}
+
+		$maps = $includeDefaults ? admin_settings_currency_default_image_maps() : ['GHS' => [], 'CFA' => []];
+		foreach ($maps as $currency => $_){
+			$column = 'currency_' . strtolower($currency) . '_images';
+			$decoded = json_decode((string)($row->{$column} ?? ''), true);
+			if(!is_array($decoded)) continue;
+
+			foreach (admin_settings_currency_image_denominations()[$currency] as $denomination){
+				$path = trim((string)($decoded[$denomination] ?? ''));
+				if($path === '' || !str_starts_with($path, 'uploads/') || in_array('..', explode('/', $path), true)) continue;
+				$maps[$currency][$denomination] = $path;
+			}
+		}
+
+		return $maps;
+	}
+}
+
+if(!function_exists('admin_settings_process_currency_image_uploads'))
+{
+	function admin_settings_process_currency_image_uploads(\Core\Request $request, array $postdata, ?object $row = null): array
+	{
+		$maps = admin_settings_currency_image_maps($row, false);
+		$updates = [];
+		$uploadErrors = [];
+		$existingErrors = (array)($request->upload_errors ?? []);
+
+		foreach (admin_settings_currency_image_denominations() as $currency => $denominations){
+			foreach ($denominations as $denomination){
+				$token = str_replace('.', 'p', $denomination);
+				$fileField = 'currency_' . strtolower($currency) . '_image_' . $token;
+				$removeField = 'remove_currency_' . strtolower($currency) . '_image_' . $token;
+				$removeImage = !empty($postdata[$removeField]);
+				unset($postdata[$fileField], $postdata[$removeField]);
+
+				if($removeImage){
+					unset($maps[$currency][$denomination]);
+				}
+
+				$file = $request->files($fileField);
+				if(!is_array($file) || empty($file['name'])) continue;
+
+				$uploaded = $request->upload_files($fileField);
+				if(!empty($request->upload_errors)){
+					$uploadErrors = array_merge($uploadErrors, $request->upload_errors);
+				}
+				if(is_string($uploaded) && $uploaded !== ''){
+					$maps[$currency][$denomination] = $uploaded;
+				}
+			}
+
+			$column = 'currency_' . strtolower($currency) . '_images';
+			$updates[$column] = json_encode($maps[$currency], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+		}
+
+		$request->upload_errors = array_merge($existingErrors, $uploadErrors);
+		return ['data' => $updates, 'errors' => $uploadErrors, 'maps' => $maps];
+	}
+}
+
+if(!function_exists('admin_settings_delete_replaced_currency_images'))
+{
+	function admin_settings_delete_replaced_currency_images(?object $oldRow, array $newMaps): void
+	{
+		$oldMaps = admin_settings_currency_image_maps($oldRow, false);
+		$uploadsRoot = realpath(ROOTPATH . 'uploads');
+		if($uploadsRoot === false) return;
+
+		foreach ($oldMaps as $currency => $images){
+			foreach ($images as $denomination => $oldPath){
+				if(($newMaps[$currency][$denomination] ?? '') === $oldPath) continue;
+				$absolutePath = realpath(ROOTPATH . $oldPath);
+				if($absolutePath === false || !str_starts_with($absolutePath, $uploadsRoot . DIRECTORY_SEPARATOR)) continue;
+				if(is_file($absolutePath)) @unlink($absolutePath);
+			}
+		}
+	}
+}
+
 if(!function_exists('admin_settings_ensure_runtime_schema'))
 {
 	function admin_settings_ensure_runtime_schema(): void
@@ -425,6 +543,8 @@ if(!function_exists('admin_settings_ensure_runtime_schema'))
 				'notification_sound' => "ALTER TABLE settings ADD COLUMN notification_sound VARCHAR(255) NULL DEFAULT NULL AFTER inactivity_limit_minutes",
 				'notification_sound_volume' => "ALTER TABLE settings ADD COLUMN notification_sound_volume TINYINT UNSIGNED NULL DEFAULT 90 AFTER notification_sound",
 				'notification_sound_enabled' => "ALTER TABLE settings ADD COLUMN notification_sound_enabled TINYINT(1) NULL DEFAULT 1 AFTER notification_sound_volume",
+				'currency_ghs_images' => "ALTER TABLE settings ADD COLUMN currency_ghs_images LONGTEXT NULL",
+				'currency_cfa_images' => "ALTER TABLE settings ADD COLUMN currency_cfa_images LONGTEXT NULL",
 			];
 
 			$missingColumns = false;

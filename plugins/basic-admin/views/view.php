@@ -6,6 +6,9 @@
   $colorModesJsUrl = plugin_http_path('assets/js/color-modes.js') . '?v=' . rawurlencode((string)$colorModesJsVersion);
   $sessionLockJsVersion = @filemtime(__DIR__ . '/../assets/js/session-lock.js') ?: '1';
   $sessionLockJsUrl = plugin_http_path('assets/js/session-lock.js') . '?v=' . rawurlencode((string)$sessionLockJsVersion);
+  $currencyCalculatorCssPath = (string)(parse_url(app_http_path('assets/css/currency-calculator.css'), PHP_URL_PATH) ?: '/assets/css/currency-calculator.css');
+  $currencyCalculatorJsPath = (string)(parse_url(app_http_path('assets/js/currency-calculator.js'), PHP_URL_PATH) ?: '/assets/js/currency-calculator.js');
+  $currencyCalculatorBasePath = rtrim((string)(parse_url(app_http_path(), PHP_URL_PATH) ?? ''), '/');
   $__mobileDocumentScrollPage = in_array((string)(URL(1) ?? ''), ['agencybanking', 'airtimebundle', 'attendance', 'cashpickup', 'cfa', 'ezwich', 'logs', 'momoremit', 'payment_services', 'payments', 'pettycash', 'sims', 'tickets', 'users'], true);
 ?>
 <!DOCTYPE html>
@@ -22,6 +25,7 @@
   <link href="<?=plugin_http_path('assets/css/bootstrap.min.css')?>" rel="stylesheet">
   <link href="<?=plugin_http_path('assets/css/all.min.css')?>" rel="stylesheet">
   <link href="<?=plugin_http_path('assets/css/custom.css')?>" rel="stylesheet" />
+  <link href="<?=htmlspecialchars($currencyCalculatorCssPath, ENT_QUOTES, 'UTF-8')?>?v=<?=filemtime(ROOTPATH . 'assets/css/currency-calculator.css') ?: 1?>" rel="stylesheet">
   <link href="<?=plugin_http_path('assets/css/session-lock.css')?>?v=20261120-2" rel="stylesheet" />
   <script src="<?=esc($featherJsUrl)?>" defer></script>
   <link href="<?=plugin_http_path('assets/css/virtual-select.min.css')?>" rel="stylesheet" rel="stylesheet">
@@ -3720,6 +3724,11 @@
     </div>
   </div>
   <script src="<?=plugin_http_path('assets/js/bootstrap.bundle.min.js')?>"></script>
+      <script>
+        window.currencyCalculatorAssetRoot = window.location.origin + <?=json_encode($currencyCalculatorBasePath)?>;
+        window.currencyCalculatorImages = <?=json_encode(function_exists('admin_settings_currency_image_maps') ? admin_settings_currency_image_maps(null, false) : [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>;
+      </script>
+      <script src="<?=htmlspecialchars($currencyCalculatorJsPath, ENT_QUOTES, 'UTF-8')?>?v=<?=filemtime(ROOTPATH . 'assets/js/currency-calculator.js') ?: 1?>"></script>
   <script src="<?=plugin_http_path('assets/js/dashboard.js')?>"></script>
   <!-- <script src="<?=plugin_http_path('assets/js/virtual-select.min.js')?>"></script> -->
 <script src="<?=plugin_http_path('assets/js/select2.min.js')?>"></script>

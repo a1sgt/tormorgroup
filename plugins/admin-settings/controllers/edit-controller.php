@@ -30,6 +30,10 @@ if(!empty($editRow))
 		if(!empty($editRequest->upload_errors))
 			$files_ok = false;
 	}
+	$currencyImageUploads = admin_settings_process_currency_image_uploads($editRequest, $postdata, $editRow);
+	$postdata = array_merge($postdata, $currencyImageUploads['data']);
+	if(!empty($currencyImageUploads['errors']))
+		$files_ok = false;
 
 	if($csrf && $files_ok && $editSetting->validate_update($postdata))
 	{
@@ -71,6 +75,7 @@ if(!empty($editRow))
 
 			if(!empty($postdata['image']) && !empty($editRow->image) && file_exists($editRow->image))
 				unlink($editRow->image);
+			admin_settings_delete_replaced_currency_images($editRow, $currencyImageUploads['maps']);
  
 			$info['success'] = true;
 			$info['message'] = "Record edited successfully!";

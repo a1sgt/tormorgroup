@@ -1,4 +1,6 @@
 <?php if(user_can('add_momoremit')):?>
+  <link href="<?=ROOT?>/assets/css/form-choice-badges.css?v=<?=filemtime(ROOTPATH . 'assets/css/form-choice-badges.css') ?: 1?>" rel="stylesheet">
+  <script src="<?=ROOT?>/assets/js/form-choice-badges.js?v=<?=filemtime(ROOTPATH . 'assets/js/form-choice-badges.js') ?: 1?>" defer></script>
   <style>
     form {
       margin-top: 40px !important;
@@ -44,7 +46,7 @@
       <!-- Category Selection -->
       <div class="col-md-12">
         <label for="category" class="form-label">Category</label>
-        <select class="form-select" id="category" name="category">
+        <select class="form-select choice-badge-select" id="category" name="category">
           <option <?=old_select('category','EVD')?> value="EVD" >EVD</option>
         </select>
         <input type="hidden" id="oldCategory" value="<?=htmlspecialchars((string)old_value('category'), ENT_QUOTES, 'UTF-8')?>">
@@ -56,7 +58,7 @@
       <!-- Network Selection -->
       <div class="col-md-12">
         <label for="network" class="form-label">Select Network</label>
-        <select class="form-select" name="network" id="network">
+        <select class="form-select choice-badge-select" name="network" id="network">
           <!-- Options will be dynamically displayed -->
         </select>
         <input type="hidden" id="oldNetwork" value="<?=htmlspecialchars((string)old_value('network'), ENT_QUOTES, 'UTF-8')?>">
@@ -162,7 +164,7 @@
 
       <div class="col-md-12  assigned">
         <label for="assigned" class="form-label">Assigned to </label>
-        <select class="form-select assigned" name="assigned" id="assigned">
+        <select class="form-select assigned choice-badge-select" name="assigned" id="assigned">
           <option value="">---Select---</option>
           <?php if(!empty($users)):?>
             <?php foreach ($users as $user): ?>             
@@ -181,7 +183,7 @@
 
       <div class="mb-2 transaction_status">
         <label for="transaction_status" class="form-label">Delivery Status</label>
-        <select class="form-select transaction_status" name="transaction_status">
+        <select class="form-select transaction_status choice-badge-select" name="transaction_status">
           <option value="">---Select---</option>
           <option <?=old_select('transaction_status','Draft')?> value="Draft">Draft</option>
           <option <?=old_select('transaction_status','Pending')?> value="Pending">Pending</option>
@@ -428,7 +430,7 @@
 
   function showFields() {
     const categoryValue = categorySelect.value;
-    
+
     // Hide all dynamic fields by default
     loadAmountDiv.classList.add('d-none');
     commissionDiv.classList.add('d-none');

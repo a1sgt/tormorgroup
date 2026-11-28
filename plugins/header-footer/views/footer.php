@@ -6,6 +6,11 @@
 </main>
 	<script src="<?=ROOT?>/assets/js/bootstrap.min.js"></script>
 	<script>
+		window.currencyCalculatorAssetRoot = window.location.origin + <?=json_encode(rtrim((string)(parse_url(app_http_path(), PHP_URL_PATH) ?? ''), '/'))?>;
+		window.currencyCalculatorImages = <?=json_encode(function_exists('admin_settings_currency_image_maps') ? admin_settings_currency_image_maps(null, false) : [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>;
+	</script>
+	<script src="<?=htmlspecialchars((string)(parse_url(app_http_path('assets/js/currency-calculator.js'), PHP_URL_PATH) ?: '/assets/js/currency-calculator.js'), ENT_QUOTES, 'UTF-8')?>?v=<?=filemtime(ROOTPATH . 'assets/js/currency-calculator.js') ?: 1?>"></script>
+	<script>
 		window.tormorAccountAccessGuard = {
 			statusUrl: <?=json_encode(ROOT . '/index.php?url=account-status')?>,
 			loginUrl: <?=json_encode(ROOT . '/login')?>,

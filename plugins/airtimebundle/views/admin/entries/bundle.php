@@ -202,7 +202,7 @@ $mtnDataBundleInitialCharge = 0;
     }
     .currency-table tbody {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: .65rem;
     }
     .currency-table .currency-section-row {
@@ -230,7 +230,7 @@ $mtnDataBundleInitialCharge = 0;
     }
     .currency-table .currency-denomination-row {
       display: grid;
-      grid-template-columns: minmax(88px, 1fr) 64px 92px;
+      grid-template-columns: minmax(60px, 86px) minmax(68px, 1fr) minmax(84px, 1.2fr);
       align-items: center;
       gap: .5rem;
       min-width: 0;

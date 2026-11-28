@@ -9,6 +9,7 @@
 	
   	<link href="<?=ROOT?>/assets/css/all.min.css" rel="stylesheet">
   	<link href="<?= ROOT ?>/assets/css/custom.css" rel="stylesheet" />
+	<link href="<?=htmlspecialchars((string)(parse_url(app_http_path('assets/css/currency-calculator.css'), PHP_URL_PATH) ?: '/assets/css/currency-calculator.css'), ENT_QUOTES, 'UTF-8')?>?v=<?=filemtime(ROOTPATH . 'assets/css/currency-calculator.css') ?: 1?>" rel="stylesheet">
 	    <!-- Feather icons (optional) -->
 	  <script src="<?=ROOT?>/assets/js/bootstrap.bundle.min.js"></script>
 	  <script src="<?=ROOT?>/assets/js/feather.min.js"></script>

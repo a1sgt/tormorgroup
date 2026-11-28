@@ -249,6 +249,7 @@
 					<button class="nav-link" id="tab-ops-btn" data-bs-toggle="tab" data-bs-target="#tab-ops" type="button" role="tab"><i class="fa-solid fa-briefcase"></i> Operations</button>
 					<button class="nav-link" id="tab-rates-btn" data-bs-toggle="tab" data-bs-target="#tab-rates" type="button" role="tab"><i class="fa-solid fa-chart-line"></i> Rates</button>
 					<button class="nav-link" id="tab-sim-btn" data-bs-toggle="tab" data-bs-target="#tab-sim" type="button" role="tab"><i class="fa-solid fa-sim-card"></i> SIM & Hours</button>
+					<button class="nav-link" id="tab-currency-images-btn" data-bs-toggle="tab" data-bs-target="#tab-currency-images" type="button" role="tab"><i class="fa-solid fa-money-bill-transfer"></i> Currency Images</button>
 					<button class="nav-link" id="tab-notifications-btn" data-bs-toggle="tab" data-bs-target="#tab-notifications" type="button" role="tab"><i class="fa-solid fa-bell"></i> Notifications</button>
 				</div>
 			</div>
@@ -443,6 +444,10 @@
 						  <small class="text-danger"><?=$errors['late_attendance_time']?></small>
 						<?php endif?>
 					</div>
+				</div>
+
+				<div class="tab-pane fade" id="tab-currency-images" role="tabpanel" aria-labelledby="tab-currency-images-btn" tabindex="0">
+					<?php require plugin_path('views/admin/currency-images-tab.php'); ?>
 				</div>
 
 				<div class="tab-pane fade" id="tab-notifications" role="tabpanel" aria-labelledby="tab-notifications-btn" tabindex="0">
@@ -911,6 +916,24 @@
 				sound_added = true;
 				return true;
 			}
+			function validateCurrencyImageUpload(input){
+				if(!input || !input.files || !input.files[0]) return true;
+				var file = input.files[0];
+				var extension = (file.name.split('.').pop() || '').toLowerCase();
+				var allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+				var allowedTypes = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp', 'image/gif'];
+				if(!allowedExtensions.includes(extension) || !allowedTypes.includes(file.type)){
+					input.value = '';
+					showSwal({icon:'error', title:'Invalid currency image', html:'Use a JPG, PNG, WebP or GIF image.'});
+					return false;
+				}
+				if(file.size > 1024 * 1024){
+					input.value = '';
+					showSwal({icon:'error', title:'Currency image too large', html:'Each denomination image must be 1 MB or smaller.'});
+					return false;
+				}
+				return true;
+			}
 			document.addEventListener('DOMContentLoaded', function(){
 				var enabled = document.getElementById('notification_sound_enabled');
 				var volume = document.getElementById('notification_sound_volume');
@@ -918,6 +941,9 @@
 				if(enabled){ enabled.addEventListener('change', syncNotificationControls); }
 				if(volume){ volume.addEventListener('input', syncNotificationControls); }
 				if(soundUpload){ soundUpload.addEventListener('change', function(){ validateNotificationSoundUpload(soundUpload); }); }
+				document.querySelectorAll('.currency-image-upload').forEach(function(input){
+					input.addEventListener('change', function(){ validateCurrencyImageUpload(input); });
+				});
 				syncNotificationControls();
 			});
 
@@ -1023,6 +1049,9 @@
 									return;
 								}
 								myform.append(inputs[i].name,inputs[i].files[0]);
+							}else if(inputs[i].classList.contains('currency-image-upload') && inputs[i].files && inputs[i].files[0]){
+								if(!validateCurrencyImageUpload(inputs[i])) return;
+								myform.append(inputs[i].name, inputs[i].files[0]);
 							}
 						}else if(inputs[i].type == 'checkbox' || inputs[i].type == 'radio'){
 							if(inputs[i].checked)

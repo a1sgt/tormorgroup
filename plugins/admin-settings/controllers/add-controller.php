@@ -21,6 +21,10 @@
 		if(!empty($req->upload_errors))
 			$files_ok = false;
 	}
+	$currencyImageUploads = admin_settings_process_currency_image_uploads($req, $postdata);
+	$postdata = array_merge($postdata, $currencyImageUploads['data']);
+	if(!empty($currencyImageUploads['errors']))
+		$files_ok = false;
 	
 	$csrf = csrf_verify($postdata);
 	if($csrf && $files_ok && $setting->validate_insert($postdata))
