@@ -405,6 +405,7 @@
   }
 
   function updateExpectedAmountHeader(modal, trigger = null) {
+    if (modal.dataset.hideExpectedAmount === 'true') return;
     if (modal.querySelector('#currencyExpectedAmount')) return;
     const amountElement = ensureExpectedAmountHeader(modal);
     if (!amountElement) return;
