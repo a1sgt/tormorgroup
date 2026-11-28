@@ -95,55 +95,55 @@
 
 .bo-option-badge--immediate,
 .bo-urgency-badge--immediate {
-	background: #fee2e2;
-	border-color: #fecaca;
-	color: #991b1b;
+	background: var(--bs-danger-bg-subtle, #fee2e2);
+	border-color: var(--bs-danger-border-subtle, #fecaca);
+	color: var(--bs-danger-text-emphasis, #991b1b);
 }
 
 .bo-option-badge--high,
 .bo-urgency-badge--high {
-	background: #ffedd5;
-	border-color: #fed7aa;
-	color: #9a3412;
+	background: var(--bs-warning-bg-subtle, #ffedd5);
+	border-color: var(--bs-warning-border-subtle, #fed7aa);
+	color: var(--bs-warning-text-emphasis, #9a3412);
 }
 
 .bo-option-badge--normal,
 .bo-urgency-badge--normal {
-	background: #dbeafe;
-	border-color: #bfdbfe;
-	color: #1d4ed8;
+	background: var(--bs-primary-bg-subtle, #dbeafe);
+	border-color: var(--bs-primary-border-subtle, #bfdbfe);
+	color: var(--bs-primary-text-emphasis, #1d4ed8);
 }
 
 .bo-option-badge--low,
 .bo-urgency-badge--low {
-	background: #e2e8f0;
-	border-color: #cbd5e1;
-	color: #334155;
+	background: var(--bs-secondary-bg-subtle, #e2e8f0);
+	border-color: var(--bs-secondary-border-subtle, #cbd5e1);
+	color: var(--bs-secondary-text-emphasis, #334155);
 }
 
 .bo-option-badge--approved {
-	background: #dcfce7;
-	border-color: #bbf7d0;
-	color: #166534;
+	background: var(--bs-success-bg-subtle, #dcfce7);
+	border-color: var(--bs-success-border-subtle, #bbf7d0);
+	color: var(--bs-success-text-emphasis, #166534);
 }
 
 .bo-option-badge--pending {
-	background: #fef3c7;
-	border-color: #fde68a;
-	color: #92400e;
+	background: var(--bs-warning-bg-subtle, #fef3c7);
+	border-color: var(--bs-warning-border-subtle, #fde68a);
+	color: var(--bs-warning-text-emphasis, #92400e);
 }
 
 .bo-option-badge--rejected {
-	background: #fee2e2;
-	border-color: #fecaca;
-	color: #991b1b;
+	background: var(--bs-danger-bg-subtle, #fee2e2);
+	border-color: var(--bs-danger-border-subtle, #fecaca);
+	color: var(--bs-danger-text-emphasis, #991b1b);
 }
 
 .bo-option-badge--draft,
 .bo-option-badge--default {
-	background: #f1f5f9;
-	border-color: #e2e8f0;
-	color: #475569;
+	background: var(--bs-secondary-bg-subtle, #f1f5f9);
+	border-color: var(--bs-secondary-border-subtle, #e2e3e5);
+	color: var(--bs-secondary-text-emphasis, #475569);
 }
 
 @media (prefers-reduced-motion: reduce) {

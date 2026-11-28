@@ -122,6 +122,116 @@
 		}
 	}
 
+	$queueBaseConditions = $conditions;
+	$queueDefinitions = [];
+	if ($canApproveDeny && $user_id > 0) {
+		$queueDefinitions['approval'] = [
+			'label' => 'Approvals to review',
+			'description' => 'Transactions awaiting your approval',
+			'icon' => 'fa-user-check',
+			'condition' => "LOWER(TRIM(COALESCE(cashpickups.approval_status,'pending'))) IN ('pending','draft')
+				AND (cashpickups.approval_assigned_to = :queue_approval_user
+					OR COALESCE(cashpickups.approval_assigned_to,0) <= 0)",
+			'params' => ['queue_approval_user' => $user_id],
+		];
+		$queueDefinitions['payout-approval'] = [
+			'label' => 'Payout approvals',
+			'description' => 'Agent payouts awaiting final approval',
+			'icon' => 'fa-money-check-dollar',
+			'condition' => "EXISTS (
+				SELECT 1
+				FROM cashpickups queue_pay
+				WHERE (queue_pay.deleted IS NULL OR queue_pay.deleted = 0)
+				AND LOWER(queue_pay.transaction_side) = 'pay'
+				AND queue_pay.receive_id = cashpickups.id
+				AND LOWER(TRIM(COALESCE(queue_pay.approval_status,''))) IN ('pending','draft')
+				AND LOWER(TRIM(COALESCE(queue_pay.transaction_status,''))) = 'approved'
+				AND queue_pay.confirmed_by IS NOT NULL AND queue_pay.confirmed_by != ''
+				AND COALESCE(queue_pay.amount_paid_out,0) > 0
+				AND (queue_pay.approval_assigned_to = :queue_payout_user
+					OR COALESCE(queue_pay.approval_assigned_to,0) <= 0)
+			)",
+			'params' => ['queue_payout_user' => $user_id],
+		];
+	}
+	if (!$isManagerOrAdmin && $user_id > 0) {
+		$queueDefinitions['ready-payout'] = [
+			'label' => 'Payouts to complete',
+			'description' => 'Credit payouts assigned to you',
+			'icon' => 'fa-hand-holding-dollar',
+			'condition' => "LOWER(TRIM(COALESCE(cashpickups.credit_mode,''))) = 'credit'
+				AND LOWER(TRIM(COALESCE(cashpickups.approval_status,''))) IN ('acknowledged','approved')
+				AND cashpickups.assigned_user_id = :queue_agent_user
+				AND LOWER(TRIM(COALESCE(cashpickups.transaction_status,''))) NOT LIKE 'cancel%'
+				AND GREATEST(0, COALESCE(cashpickups.amount_involved,0) - COALESCE((
+					SELECT SUM(COALESCE(queue_paid.amount_paid_out,0) + COALESCE(queue_paid.pickup_charge,0))
+					FROM cashpickups queue_paid
+					WHERE (queue_paid.deleted IS NULL OR queue_paid.deleted = 0)
+					AND LOWER(queue_paid.transaction_side) = 'pay'
+					AND queue_paid.receive_id = cashpickups.id
+					AND LOWER(TRIM(COALESCE(queue_paid.approval_status,''))) IN ('approved','pending')
+					AND LOWER(TRIM(COALESCE(queue_paid.transaction_status,''))) = 'approved'
+					AND queue_paid.confirmed_by IS NOT NULL AND queue_paid.confirmed_by != ''
+					AND COALESCE(queue_paid.amount_paid_out,0) > 0
+				),0)) > 0.00001
+				AND NOT EXISTS (
+					SELECT 1
+					FROM cashpickups queue_pending_pay
+					WHERE (queue_pending_pay.deleted IS NULL OR queue_pending_pay.deleted = 0)
+					AND LOWER(queue_pending_pay.transaction_side) = 'pay'
+					AND queue_pending_pay.receive_id = cashpickups.id
+					AND LOWER(TRIM(COALESCE(queue_pending_pay.approval_status,''))) IN ('pending','draft')
+					AND LOWER(TRIM(COALESCE(queue_pending_pay.transaction_status,''))) NOT LIKE 'cancel%'
+					AND (queue_pending_pay.created_by = :queue_agent_created
+						OR queue_pending_pay.assigned_user_id = :queue_agent_assigned)
+				)",
+			'params' => [
+				'queue_agent_user' => $user_id,
+				'queue_agent_created' => $user_id,
+				'queue_agent_assigned' => $user_id,
+			],
+		];
+	}
+	$requestedQueue = strtolower(trim((string)($_GET['queue'] ?? '')));
+	$queue = isset($queueDefinitions[$requestedQueue]) ? $requestedQueue : '';
+	$queueCounts = [];
+	$queuePaidJoin = "LEFT JOIN (
+		SELECT receive_id,
+			COALESCE(SUM(COALESCE(amount_paid_out,0) + COALESCE(pickup_charge,0)),0) AS paid_requested
+		FROM cashpickups
+		WHERE (deleted IS NULL OR deleted = 0)
+		AND LOWER(transaction_side) = 'pay'
+		AND (approval_status IS NULL OR approval_status = '' OR LOWER(approval_status) IN ('approved','pending'))
+		AND transaction_status = 'Approved'
+		AND confirmed_by IS NOT NULL AND confirmed_by != ''
+		AND COALESCE(amount_paid_out,0) > 0
+		GROUP BY receive_id
+	) AS paid ON paid.receive_id = cashpickups.id";
+	foreach ($queueDefinitions as $queueKey => $queueDefinition) {
+		$queueConditions = array_merge($queueBaseConditions, [$queueDefinition['condition']]);
+		$queueWhere = 'WHERE ' . implode(' AND ', $queueConditions);
+		try {
+			$queueRows = $db->query(
+				"SELECT COUNT(*) AS c
+				 FROM cashpickups
+				 {$queuePaidJoin}
+				 {$queueWhere}{$paidWhere}",
+				array_merge($params, $queueDefinition['params'])
+			);
+			if ($queueRows === false) {
+				throw new \RuntimeException('Cashpickup queue count query failed.');
+			}
+			$queueCounts[$queueKey] = (int)($queueRows[0]->c ?? 0);
+		} catch (\Throwable $e) {
+			error_log('[cashpickup] Unable to count ' . $queueKey . ' work queue: ' . $e->getMessage());
+			$queueCounts[$queueKey] = null;
+		}
+	}
+	if ($queue !== '') {
+		$conditions[] = $queueDefinitions[$queue]['condition'];
+		$params = array_merge($params, $queueDefinitions[$queue]['params']);
+	}
+
 	$assignees = [];
 	if (!$isAjax) {
 		$assignees = $db->query("SELECT id, first_name, last_name FROM users WHERE deleted = 0 ORDER BY first_name ASC") ?? [];
@@ -409,13 +519,13 @@
 </style>
 
 <?php
-	$renderResults = function() use ($rows, $totals, $widgetRows, $pager, $admin_route, $plugin_route, $limit, $user_id, $isManagerOrAdmin, $canApproveDeny, $getAllocationRemaining, $find, $sideFilter, $dateFrom, $dateTo, $assignedFilter, $paidFilter) {
+	$renderResults = function() use ($rows, $totals, $widgetRows, $pager, $admin_route, $plugin_route, $limit, $user_id, $isManagerOrAdmin, $canApproveDeny, $getAllocationRemaining, $find, $sideFilter, $dateFrom, $dateTo, $assignedFilter, $paidFilter, $queue, $queueDefinitions, $queueCounts) {
 		$totalPages = (int)ceil(((float)($totals->total_rows ?? 0)) / max(1, (int)$limit));
 		$cashpickupBalance = (float)($totals->balance_received ?? 0)
 			- (float)($totals->regular_paid_requested ?? 0)
 			- (float)($totals->credit_balance_debit ?? 0);
 		$pageNumber = max(1, (int)($pager->page_number ?? 1));
-		$pageUrl = static function(int $targetPage) use ($admin_route, $plugin_route, $find, $sideFilter, $dateFrom, $dateTo, $assignedFilter, $paidFilter, $limit): string {
+		$pageUrl = static function(int $targetPage) use ($admin_route, $plugin_route, $find, $sideFilter, $dateFrom, $dateTo, $assignedFilter, $paidFilter, $limit, $queue): string {
 			$params = [
 				'find' => $find,
 				'side' => $sideFilter,
@@ -423,8 +533,23 @@
 				'date_to' => $dateTo,
 				'assigned_user_id' => $assignedFilter,
 				'paid' => $paidFilter,
+				'queue' => $queue,
 				'limit' => $limit,
 				'page' => max(1, $targetPage),
+			];
+			return ROOT . '/' . $admin_route . '/' . $plugin_route . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+		};
+		$queueUrl = static function(string $targetQueue) use ($admin_route, $plugin_route, $find, $sideFilter, $dateFrom, $dateTo, $assignedFilter, $paidFilter, $limit): string {
+			$params = [
+				'find' => $find,
+				'side' => $sideFilter,
+				'date_from' => $dateFrom,
+				'date_to' => $dateTo,
+				'assigned_user_id' => $assignedFilter,
+				'paid' => $paidFilter,
+				'queue' => $targetQueue,
+				'limit' => $limit,
+				'page' => 1,
 			];
 			return ROOT . '/' . $admin_route . '/' . $plugin_route . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
 		};
@@ -440,6 +565,37 @@
 		$csrfField = csrf();
 		?>
 		<div id="cashpickupListResults">
+			<?php if(!empty($queueDefinitions)): ?>
+				<section class="card border-0 shadow-sm mb-3" aria-labelledby="cashpickupWorkQueueHeading">
+					<div class="card-body">
+						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+							<div>
+								<h5 id="cashpickupWorkQueueHeading" class="fw-bold mb-1">My work</h5>
+								<div class="small text-body-secondary">Transactions ready for review or payout</div>
+							</div>
+							<?php if($queue !== ''): ?>
+								<a class="btn btn-sm btn-outline-secondary" href="<?=esc($queueUrl(''))?>">Show all history</a>
+							<?php endif; ?>
+						</div>
+						<div class="row g-2">
+							<?php foreach($queueDefinitions as $queueKey => $queueDefinition): ?>
+								<div class="col-12 col-sm-6 col-xl-4">
+									<a class="d-flex h-100 align-items-center gap-3 border rounded-3 p-3 text-decoration-none text-body <?=$queue === $queueKey ? 'border-primary bg-primary-subtle' : ''?>" href="<?=esc($queueUrl($queueKey))?>" <?=($queue === $queueKey) ? 'aria-current="page"' : ''?>>
+										<span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style="width:2.5rem;height:2.5rem">
+											<i class="fa-solid <?=esc($queueDefinition['icon'])?>" aria-hidden="true"></i>
+										</span>
+										<span class="flex-grow-1 min-w-0">
+											<span class="d-block fw-semibold"><?=esc($queueDefinition['label'])?></span>
+											<span class="d-block small text-body-secondary"><?=esc($queueDefinition['description'])?></span>
+										</span>
+										<span class="badge rounded-pill text-bg-primary fs-6"><?=($queueCounts[$queueKey] ?? null) === null ? '—' : number_format((int)$queueCounts[$queueKey])?></span>
+									</a>
+								</div>
+							<?php endforeach; ?>
+						</div>
+					</div>
+				</section>
+			<?php endif; ?>
 			<details class="card border-0 shadow-sm mb-3 cashpickup-metrics-details">
 				<summary class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
 					<span>
@@ -555,8 +711,15 @@
 							$payoutStatusText = $fullyPaid ? 'Paid' : ($paidRequested > 0 ? 'Partial' : 'Not paid');
 							$approvalStatus = strtolower(trim((string)($r->approval_status ?? 'pending')));
 							if ($approvalStatus === '') $approvalStatus = 'pending';
-							$displayApprovalStatus = ($isCreditPayout && !in_array($approvalStatus, ['denied','reversed'], true) && !$fullyPaid) ? 'pending' : $approvalStatus;
-							$displayApprovalText = ($isCreditPayout && !in_array($approvalStatus, ['denied','reversed'], true) && !$fullyPaid) ? 'Pending payout' : ucfirst($displayApprovalStatus);
+							$displayApprovalStatus = $approvalStatus;
+							$displayApprovalText = ucfirst($approvalStatus);
+							if ($isCreditPayout && in_array($approvalStatus, ['pending','draft'], true)) {
+								$displayApprovalStatus = 'pending';
+								$displayApprovalText = 'Awaiting higher-role approval';
+							} elseif ($isCreditPayout && $approvalStatus === 'acknowledged') {
+								$displayApprovalStatus = 'pending';
+								$displayApprovalText = $pendingParts > 0 ? 'Awaiting final approval' : 'Awaiting agent payout';
+							}
 							$approvalAssigneeId = (int)($r->approval_assigned_to ?? 0);
 							$canApproveThis = $canApproveDeny
 								&& $approvalStatus === 'pending'
@@ -746,8 +909,15 @@
 									$payoutStatusText = $fullyPaid ? 'Paid' : ($paidRequested > 0 ? 'Partial' : 'Not paid');
 									$approvalStatus = strtolower(trim((string)($r->approval_status ?? 'pending')));
 									if ($approvalStatus === '') $approvalStatus = 'pending';
-									$displayApprovalStatus = ($isCreditPayout && !in_array($approvalStatus, ['denied','reversed'], true) && !$fullyPaid) ? 'pending' : $approvalStatus;
-									$displayApprovalText = ($isCreditPayout && !in_array($approvalStatus, ['denied','reversed'], true) && !$fullyPaid) ? 'Pending payout' : ucfirst($displayApprovalStatus);
+									$displayApprovalStatus = $approvalStatus;
+									$displayApprovalText = ucfirst($approvalStatus);
+									if ($isCreditPayout && in_array($approvalStatus, ['pending','draft'], true)) {
+										$displayApprovalStatus = 'pending';
+										$displayApprovalText = 'Awaiting higher-role approval';
+									} elseif ($isCreditPayout && $approvalStatus === 'acknowledged') {
+										$displayApprovalStatus = 'pending';
+										$displayApprovalText = $pendingParts > 0 ? 'Awaiting final approval' : 'Awaiting agent payout';
+									}
 									$approvalAssigneeId = (int)($r->approval_assigned_to ?? 0);
 									$canApproveThis = $canApproveDeny
 										&& $approvalStatus === 'pending'
@@ -978,6 +1148,7 @@
 				<button id="cashpickupListApplyBtnSm" class="btn btn-primary w-100" type="submit" aria-label="Apply filters"><i class="fa fa-filter"></i></button>
 			</div>
 			<input type="hidden" name="side" value="receive">
+			<input type="hidden" name="queue" value="<?=esc($queue)?>">
 			<input type="hidden" name="page" value="1">
 			<div class="col-6 col-lg-2 d-none d-lg-block">
 				<label class="form-label">From</label>

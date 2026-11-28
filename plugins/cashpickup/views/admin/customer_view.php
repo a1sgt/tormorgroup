@@ -582,8 +582,15 @@
 				$balanceTone = $ledgerBalance < -0.00001 ? 'text-danger fw-semibold' : '';
 									$approvalStatusRaw = strtolower(trim((string)($tx->approval_status ?? 'pending')));
 									if ($approvalStatusRaw === '') $approvalStatusRaw = 'pending';
-				$displayApprovalStatus = ($isCreditPayout && !in_array($approvalStatusRaw, ['denied','reversed'], true) && !$fullyPaid) ? 'pending' : $approvalStatusRaw;
-				$displayApprovalText = ($isCreditPayout && !in_array($approvalStatusRaw, ['denied','reversed'], true) && !$fullyPaid) ? 'Pending payout' : ucfirst($displayApprovalStatus);
+				$displayApprovalStatus = $approvalStatusRaw;
+				$displayApprovalText = ucfirst($approvalStatusRaw);
+				if ($isCreditPayout && in_array($approvalStatusRaw, ['pending','draft'], true)) {
+					$displayApprovalStatus = 'pending';
+					$displayApprovalText = 'Awaiting higher-role approval';
+				} elseif ($isCreditPayout && $approvalStatusRaw === 'acknowledged') {
+					$displayApprovalStatus = 'pending';
+					$displayApprovalText = $pendingParts > 0 ? 'Awaiting final approval' : 'Awaiting agent payout';
+				}
 				$assignedTo = (int)($tx->assigned_user_id ?? 0);
 				$approvalAssigneeId = (int)($tx->approval_assigned_to ?? 0);
 				$canAssignThis = $isManagerOrAdmin
@@ -1720,6 +1727,7 @@
 						<input type="hidden" name="denos_json" id="withdrawDenosJson" value="[]">
 						<input type="hidden" name="cfa_denos_json" id="withdrawCfaDenosJson" value="[]">
 						<input type="hidden" name="cfa_amount" id="withdrawCfaAmount" value="0">
+						<input type="hidden" id="withdrawPayableAmount" value="0">
 						<div class="row g-3">
 							<div class="col-12 col-md-4">
 								<label class="form-label"><?=$isAssignedWithdrawal ? 'Assigned payout amount' : 'Withdrawal amount'?> (GH&#8373;) <span class="text-danger">*</span></label>
@@ -1769,7 +1777,7 @@
 							<!-- Cash GHS: calculator button -->
 							<div class="col-12 col-md-4 withdraw-method-block" data-method="cash_ghs" style="display:none;">
 								<label class="form-label">GHS Cash Denominations</label>
-								<button type="button" class="btn btn-outline-warning w-100" data-bs-toggle="modal" data-bs-target="#withdrawDenosGhsModal"><i class="fa fa-calculator"></i> Cash GHS Calculator</button>
+								<button type="button" class="btn btn-outline-warning w-100" data-bs-toggle="modal" data-bs-target="#withdrawDenosGhsModal" data-currency-expected-input="#withdrawPayableAmount"><i class="fa fa-calculator"></i> Cash GHS Calculator</button>
 								<div class="small text-muted mt-1" id="withdrawGhsDenosSummary">No denominations entered.</div>
 							</div>
 
@@ -1778,7 +1786,7 @@
 								<label class="form-label">CFA Amount</label>
 								<div class="input-group">
 									<input type="number" step="1" min="0" class="form-control" id="withdrawCfaAmountDisplay" readonly placeholder="0">
-									<button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#withdrawDenosCfaModal"><i class="fa fa-calculator"></i></button>
+									<button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#withdrawDenosCfaModal" data-currency-expected-input="#withdrawCfaAmount"><i class="fa fa-calculator"></i></button>
 								</div>
 								<small class="text-muted">Selling rate: CFA 1,000 = GH&#8373; <?=number_format((float)$cfaRates['selling_rate'], 2)?></small>
 								<div class="small text-muted mt-1" id="withdrawCfaDenosSummary">No CFA denominations entered.</div>
@@ -1810,7 +1818,7 @@
 					</form>
 
 					<!-- GHS denominations modal -->
-					<div class="modal fade" id="withdrawDenosGhsModal" tabindex="-1" aria-hidden="true">
+					<div class="modal fade" id="withdrawDenosGhsModal" data-currency="GHS" tabindex="-1" aria-hidden="true">
 						<div class="modal-dialog modal-lg">
 							<div class="modal-content">
 								<div class="modal-header"><h5 class="modal-title">Cash GHS Notes</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
@@ -1822,8 +1830,8 @@
 										<tbody>
 											<?php foreach([200,100,50,20,10,5,2,1,0.5,0.2,0.1] as $d): ?>
 											<tr data-denomination="<?=$d?>"><td>GH&#8373; <?=esc($d)?></td>
-												<td><input type="number" min="0" step="1" class="form-control wd-ghs-count" placeholder="0"></td>
-												<td><input type="text" class="form-control wd-ghs-volume" readonly placeholder="0.00"></td>
+												<td><input type="number" min="0" step="1" class="form-control wd-ghs-count count-input" placeholder="0"></td>
+												<td><input type="text" class="form-control wd-ghs-volume volume-input" readonly placeholder="0.00"></td>
 											</tr>
 											<?php endforeach; ?>
 										</tbody>
@@ -1840,7 +1848,7 @@
 					</div>
 
 					<!-- CFA denominations modal -->
-					<div class="modal fade" id="withdrawDenosCfaModal" tabindex="-1" aria-hidden="true">
+					<div class="modal fade" id="withdrawDenosCfaModal" data-currency="CFA" tabindex="-1" aria-hidden="true">
 						<div class="modal-dialog modal-lg">
 							<div class="modal-content">
 								<div class="modal-header"><h5 class="modal-title">Cash CFA Notes</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
@@ -1852,8 +1860,8 @@
 										<tbody>
 											<?php foreach([10000,5000,2000,1000,500,200,100,50,20,10,5,2,1] as $d): ?>
 											<tr data-denomination="<?=$d?>"><td><?=esc($d)?> CFA</td>
-												<td><input type="number" min="0" step="1" class="form-control wd-cfa-count" placeholder="0"></td>
-												<td><input type="text" class="form-control wd-cfa-volume" readonly placeholder="0"></td>
+												<td><input type="number" min="0" step="1" class="form-control wd-cfa-count count-input" placeholder="0"></td>
+												<td><input type="text" class="form-control wd-cfa-volume volume-input" readonly placeholder="0"></td>
 											</tr>
 											<?php endforeach; ?>
 										</tbody>
@@ -1916,6 +1924,8 @@
 							function updateGhsTarget(){
 								var t = document.getElementById('wdGhsTarget');
 								if(t) t.textContent = payable().toFixed(2);
+								var expected = document.getElementById('withdrawPayableAmount');
+								if(expected) expected.value = payable().toFixed(2);
 								validateGhs(recomputeGhs());
 							}
 							function recomputeGhs(){
