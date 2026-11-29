@@ -1,4 +1,5 @@
 <?php
+	require_once plugin_path('views/admin/select-badges.php');
 
 	$existingDenos = [];
 
@@ -142,7 +143,7 @@
 
 			  <label for="transaction_type" class="form-label">Transaction type</label>
 
-			  <select class="form-select" name="transaction_type" id="transaction_type" <?=$isCompletedTransaction ? 'disabled' : ''?>>
+			  <select class="form-select bo-select-badge" name="transaction_type" id="transaction_type" <?=$isCompletedTransaction ? 'disabled' : ''?>>
 
 				  <option value="">---Select---</option>
 
@@ -257,7 +258,7 @@
 
 			  <label for="transaction_status" class="form-label">Status</label>
 
-			  <select class="form-select" id="transaction_status" name="transaction_status">
+			  <select class="form-select bo-select-badge" id="transaction_status" name="transaction_status">
 
 				  <?php if($isCompletedTransaction):?>
 					  <option <?=old_select('transaction_status','Complete', $row->transaction_status ?? '')?> value="Complete">Complete</option>

@@ -177,7 +177,7 @@ foreach ($givenDenominations as $deno) {
 if (!empty($insufficientDenos)) {
     $errorMsg = "Insufficient denominations available:\n\n";
     foreach ($insufficientDenos as $item) {
-        $errorMsg .= "- {$currencyLabel} " . number_format($item['denomination'], 2) . ": ";
+        $errorMsg .= "- " . operations_account_cashdrawer_denomination_label($currency, (float)$item['denomination']) . ": ";
         $errorMsg .= "Requested " . $item['requested'] . " units, ";
         $errorMsg .= "Available " . $item['available'] . " units, ";
         $errorMsg .= "Short by " . $item['shortfall'] . " units\n";
@@ -249,11 +249,11 @@ try {
     if ($actorName === '') {
         $actorName = trim((string)(($session->name ?? '') ?: ($session->username ?? '')));
     }
-    $givenSummary = implode(', ', array_map(static function (array $deno) use ($currencyLabel): string {
-        return $currencyLabel . ' ' . number_format((float)$deno['denomination'], 2) . ' x ' . (int)$deno['count'];
+    $givenSummary = implode(', ', array_map(static function (array $deno) use ($currency): string {
+        return operations_account_cashdrawer_denomination_label($currency, (float)$deno['denomination']) . ' x ' . (int)$deno['count'];
     }, $givenDenominations));
-    $receivedSummary = implode(', ', array_map(static function (array $deno) use ($currencyLabel): string {
-        return $currencyLabel . ' ' . number_format((float)$deno['denomination'], 2) . ' x ' . (int)$deno['count'];
+    $receivedSummary = implode(', ', array_map(static function (array $deno) use ($currency): string {
+        return operations_account_cashdrawer_denomination_label($currency, (float)$deno['denomination']) . ' x ' . (int)$deno['count'];
     }, $receivedDenominations));
     $log->insert([
         'table_name' => $currency === 'CFA' ? 'drawer_fx_denos' : 'drawer_denos',

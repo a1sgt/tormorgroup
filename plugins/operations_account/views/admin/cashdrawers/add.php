@@ -569,7 +569,7 @@
 										<?php foreach ($cashdrawerCarryForward['denominations'] as $openingLine): ?>
 											<tr>
 												<td><?= esc($openingLine['currency']) ?></td>
-												<td><?= number_format((float)$openingLine['denomination'], $openingLine['currency'] === 'CFA' ? 0 : 2) ?></td>
+												<td><?= strtoupper((string)$openingLine['currency']) === 'GHS' && (float)$openingLine['denomination'] < 1 ? htmlspecialchars(operations_account_cashdrawer_denomination_label('GHS', (float)$openingLine['denomination']), ENT_QUOTES, 'UTF-8') : number_format((float)$openingLine['denomination'], strtoupper((string)$openingLine['currency']) === 'CFA' ? 0 : 2) ?></td>
 												<td class="text-end"><?= number_format((int)$openingLine['count']) ?></td>
 												<td class="text-end"><?= number_format((float)$openingLine['volume'], 2) ?></td>
 											</tr>
@@ -941,29 +941,29 @@
 	            </tr>
 	
 	            <tr data-denomination="0.5" data-currency="GHS">
-	              <td class="px-5">50p</td>
+	              <td class="px-5">50 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	
 	            <tr data-denomination="0.2" data-currency="GHS">
-	              <td class="px-5">20p</td>
+	              <td class="px-5">20 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	
 	            <tr data-denomination="0.1" data-currency="GHS">
-	              <td class="px-5">10p</td>
+	              <td class="px-5">10 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.05" data-currency="GHS">
-	              <td class="px-5">5 peswas (GHS 0.05)</td>
+	              <td class="px-5">5 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.01" data-currency="GHS">
-	              <td class="px-5">1 peswa (GHS 0.01)</td>
+	              <td class="px-5">1 peswa</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
 	            </tr>

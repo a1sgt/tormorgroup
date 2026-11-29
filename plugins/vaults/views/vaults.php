@@ -3378,7 +3378,7 @@ $renderEditDenominationTable = static function (array $lines, string $set, strin
                             <tr class="table-secondary">
                                 <th colspan="3">GHS coins</th>
                             </tr>
-                            <?php foreach ([[0.5, '50p'], [0.2, '20p'], [0.1, '10p']] as [$denomination, $label]): ?>
+                            <?php foreach ([[0.5, '50 peswas'], [0.2, '20 peswas'], [0.1, '10 peswas']] as [$denomination, $label]): ?>
                             <tr data-opening-row data-currency="GHS" data-denomination="<?= $denomination ?>">
                                 <td><?= $label ?></td>
                                 <td><input type="number" min="0" step="1" inputmode="numeric"

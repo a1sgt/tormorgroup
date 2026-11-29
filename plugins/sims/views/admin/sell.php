@@ -293,9 +293,9 @@ $bulkSellUrl = ROOT . '/' . $admin_route . '/' . $plugin_route . '/bulk-sell';
                                 '5'   => 'GH₵5',
                                 '2'   => 'GH₵2',
                                 '1'   => 'GH₵1',
-                                '0.5' => '50p',
-                                '0.2' => '20p',
-                                '0.1' => '10p',
+                                '0.5' => '50 peswas',
+                                '0.2' => '20 peswas',
+                                '0.1' => '10 peswas',
                             ];
                         ?>
                         <?php foreach($denominations as $deno): ?>
@@ -357,9 +357,9 @@ $bulkSellUrl = ROOT . '/' . $admin_route . '/' . $plugin_route . '/bulk-sell';
                                 '5'   => 'GH₵5',
                                 '2'   => 'GH₵2',
                                 '1'   => 'GH₵1',
-                                '0.5' => '50p',
-                                '0.2' => '20p',
-                                '0.1' => '10p',
+                                '0.5' => '50 peswas',
+                                '0.2' => '20 peswas',
+                                '0.1' => '10 peswas',
                             ];
                         ?>
                         <?php foreach($denominations as $deno): ?>
@@ -421,9 +421,9 @@ $bulkSellUrl = ROOT . '/' . $admin_route . '/' . $plugin_route . '/bulk-sell';
                                 '5'   => 'GH&cent;5',
                                 '2'   => 'GH&cent;2',
                                 '1'   => 'GH&cent;1',
-                                '0.5' => '50p',
-                                '0.2' => '20p',
-                                '0.1' => '10p',
+                                '0.5' => '50 peswas',
+                                '0.2' => '20 peswas',
+                                '0.1' => '10 peswas',
                             ];
                         ?>
                         <?php foreach($denominations as $deno): ?>

@@ -411,7 +411,7 @@ $statementQuery = http_build_query($statementQueryParams);
 							foreach (is_array($entry['denominations'] ?? null) ? $entry['denominations'] : [] as $denominationRow) {
 								$denominationValue = (float)($denominationRow['denomination'] ?? 0);
 								$denominationCount = (int)($denominationRow['count'] ?? 0);
-								$denominationDetails[] = number_format($denominationValue, $currency === 'CFA' ? 0 : 2) . ' × ' . $denominationCount;
+								$denominationDetails[] = operations_account_cashdrawer_denomination_label((string)$currency, $denominationValue) . ' × ' . $denominationCount;
 							}
 							$transactionDetailParts = [];
 							foreach (['type' => 'Type', 'network' => 'Network', 'phone' => 'Phone', 'reference' => 'Ref'] as $detailKey => $detailLabel) {

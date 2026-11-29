@@ -20,6 +20,11 @@
       : String(denomination);
   }
 
+  function formatGhsCoinDenomination(denomination) {
+    const peswas = Math.round(Number(denomination) * 100);
+    return `${peswas} peswa${peswas === 1 ? '' : 's'}`;
+  }
+
   function currencyFor(modal, row) {
     const explicit = String(row.dataset.currency || modal.dataset.currency || '').toUpperCase();
     if (explicit.includes('CFA') || explicit.includes('XOF')) return 'CFA';
@@ -175,7 +180,9 @@
     const value = Number(denomination);
     if (!denomination || !['GHS', 'CFA'].includes(currency) || !Number.isFinite(value)) return;
 
-    const label = element.textContent.trim();
+    const label = currency === 'GHS' && value < 1
+      ? formatGhsCoinDenomination(value)
+      : element.textContent.trim();
     const isCoin = (currency === 'CFA' && value <= 500) || (currency === 'GHS' && value < 1);
     const imagePath = configured[currency]?.[String(value)]
       || (!isCoin ? defaults[currency]?.[String(value)] : '')
@@ -224,7 +231,7 @@
     const accessibleLabel = currency === 'CFA'
       ? `CFA ${formatDenomination(denomination)}`
       : Number(denomination) < 1
-        ? `${Math.round(Number(denomination) * 100)} pesewas`
+        ? formatGhsCoinDenomination(denomination)
         : `GH¢ ${formatDenomination(denomination)}`;
     countInput.setAttribute('aria-label', `Count of ${accessibleLabel}`);
     volumeInput.setAttribute('aria-label', `Amount for ${accessibleLabel}`);

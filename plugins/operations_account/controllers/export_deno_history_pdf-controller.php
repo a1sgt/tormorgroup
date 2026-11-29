@@ -285,7 +285,7 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
                             <span class="status-badge"><?= htmlspecialchars($status) ?></span>
                         </td>
                     <?php endif; ?>
-                    <td class="numeric"><?= $lineCurrency === 'CFA' ? (int)$denomination : $formatCurrency($denomination) ?></td>
+                    <td class="numeric"><?= $lineCurrency === 'CFA' ? (int)$denomination : ($denomination < 1 ? htmlspecialchars(operations_account_cashdrawer_denomination_label('GHS', (float)$denomination), ENT_QUOTES, 'UTF-8') : $formatCurrency($denomination)) ?></td>
                     <td class="numeric"><?= (int)$count ?></td>
                     <td class="numeric"><?= $formatCurrency($volume) ?></td>
                     <?php if ($isFirstLine): ?>

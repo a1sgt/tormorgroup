@@ -684,7 +684,7 @@ ob_start();
                             <?php if (is_array($deno)) $deno = (object)$deno; ?>
                             <tr>
                                 <td class="denomination-index"><?= $id++ ?></td>
-                                <td class="denomination-value">GHS <?= number_format((float)($deno->denomination ?? 0), 2) ?></td>
+                                <td class="denomination-value"><?= htmlspecialchars(operations_account_cashdrawer_denomination_label('GHS', (float)($deno->denomination ?? 0)), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="denomination-count"><?= number_format((float)($deno->count ?? 0), 0) ?></td>
                                 <td class="denomination-volume">GHS <?= number_format((float)($deno->volume ?? 0), 2) ?></td>
                             </tr>

@@ -5400,6 +5400,10 @@ document.addEventListener('DOMContentLoaded', function(){
 
         function formatDenomination(value) {
             const currency = currentCurrency();
+            if (currency === 'GHS' && Number(value) < 1) {
+                const peswas = Math.round(Number(value) * 100);
+                return peswas + ' peswa' + (peswas === 1 ? '' : 's');
+            }
             const decimals = currency === 'CFA' || Number(value) >= 1 ? 0 : 2;
             return Number(value || 0).toLocaleString('en-US', {
                 minimumFractionDigits: decimals,

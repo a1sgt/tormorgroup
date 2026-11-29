@@ -113,7 +113,7 @@ if (!empty($row)) {
                         <?php foreach ($rows as $rRow): ?>
                             <tr>
                                 <td class="text-center"><?= $id++ ?></td>
-                                <td class="text-center">GHS <?= number_format($rRow->denomination, 2) ?></td>
+                                <td class="text-center"><?= htmlspecialchars(operations_account_cashdrawer_denomination_label('GHS', (float)$rRow->denomination), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="text-center"><?= esc($rRow->count ?? '') ?></td>
                                 <td class="text-center">GHS <?= number_format($rRow->volume ?? 0, 2) ?></td>
                             </tr>

@@ -695,6 +695,10 @@ if(!function_exists('operations_account_cashdrawer_denomination_label')){
 	function operations_account_cashdrawer_denomination_label(string $currency, float $denomination): string
 	{
 		$currency = strtoupper(trim($currency));
+		if($currency === 'GHS' && $denomination < 1){
+			$peswas = (int)round($denomination * 100);
+			return $peswas . ' peswa' . ($peswas === 1 ? '' : 's');
+		}
 		$formatted = $currency === 'CFA'
 			? number_format($denomination, 0)
 			: (($denomination >= 1) ? number_format($denomination, 0) : number_format($denomination, 2));

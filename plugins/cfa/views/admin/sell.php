@@ -1,4 +1,5 @@
 <?php if(user_can('add_cfa')): ?>
+	<?php require_once plugin_path('views/admin/select-badges.php'); ?>
 
 	<style>
 
@@ -125,7 +126,7 @@
 
 			<div class=" transaction_type">
 			  <label for="transaction_type" class="form-label">Transaction type</label>
-			  <select class="form-select transaction_type" name="transaction_type" id="transaction_type">
+			  <select class="form-select transaction_type bo-select-badge" name="transaction_type" id="transaction_type">
 				  <option <?=old_select('transaction_type','GH₵ to CFA')?> value="GH₵ to CFA" selected>GH₵ to CFA (Sell)</option>
 			  </select>
 				<?php if(!empty($errors['transaction_type'])): ?>
@@ -254,7 +255,7 @@
 
 			  <label for="transaction_status" class="form-label">Status</label>
 
-			  <select class="form-select transaction_status" name="transaction_status">
+			  <select class="form-select transaction_status bo-select-badge" name="transaction_status">
 				  <option value="">---Select---</option>
 				  <option <?=old_select('transaction_status','Draft')?> value="Draft">Draft</option>
 				  <option <?=old_select('transaction_status','Pending')?> value="Pending">Pending</option>
@@ -657,7 +658,7 @@
 
 	            <tr data-denomination="0.5" data-currency="GHS">
 
-	              <td class="px-5">50p</td>
+	              <td class="px-5">50 peswas</td>
 
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 
@@ -669,7 +670,7 @@
 
 	            <tr data-denomination="0.2" data-currency="GHS">
 
-	              <td class="px-5">20p</td>
+	              <td class="px-5">20 peswas</td>
 
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 
@@ -681,7 +682,7 @@
 
 	            <tr data-denomination="0.1" data-currency="GHS">
 
-	              <td class="px-5">10p</td>
+	              <td class="px-5">10 peswas</td>
 
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 
@@ -689,12 +690,12 @@
 
 	            </tr>
 	            <tr data-denomination="0.05" data-currency="GHS">
-	              <td class="px-5">5 peswas (GHS 0.05)</td>
+	              <td class="px-5">5 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.01" data-currency="GHS">
-	              <td class="px-5">1 peswa (GHS 0.01)</td>
+	              <td class="px-5">1 peswa</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
 	            </tr>
@@ -1341,7 +1342,7 @@
 		wrap.innerHTML = rows.map(row => `
 			<div class="cfa-change-row mb-2">
 				<div class="row g-1 align-items-end">
-					<div class="col-5"><select class="form-select form-control-sm cfa-change-value">${buildChangeOptions(row.denomination)}</select></div>
+					<div class="col-5"><select class="form-select form-control-sm cfa-change-value bo-select-badge" aria-label="Change denomination">${buildChangeOptions(row.denomination)}</select></div>
 					<div class="col-5"><input type="number" class="form-control form-control-sm cfa-change-count" placeholder="Count" step="1" min="1" value="${row.count || ''}"></div>
 					<div class="col-2"><button type="button" class="btn btn-sm btn-outline-danger cfa-delete-change"><i class="fa fa-trash"></i></button></div>
 				</div>

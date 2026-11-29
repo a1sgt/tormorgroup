@@ -248,6 +248,23 @@ body{
 	gap:.6rem;
 	align-items:center;
 }
+.currency-image-filter + .bo-select-pill-group{
+	align-items:center;
+	gap:.35rem;
+}
+.currency-image-filter + .bo-select-pill-group .bo-select-pill{
+	min-height:2.35rem;
+	padding:.35rem .65rem;
+	border-color:var(--bs-border-color);
+	background:var(--bs-body-bg);
+	color:var(--bs-body-color);
+	font-size:.75rem;
+}
+.currency-image-filter + .bo-select-pill-group .bo-select-pill[aria-checked="true"]{
+	border-color:var(--bs-primary);
+	background:var(--bs-primary);
+	color:#fff;
+}
 .currency-image-search{
 	position:relative;
 }

@@ -1,4 +1,5 @@
 <?php if(user_can('add_cfa')): ?>
+	<?php require_once plugin_path('views/admin/select-badges.php'); ?>
 	<style>
 		form {
 			margin-top: 40px !important;
@@ -32,7 +33,7 @@
 
 			<div class="mb-3 col-md-12 col-lg-6 transaction_type">
 			  <label for="transaction_type" class="form-label">Transaction type</label>
-			  <select class="form-select transaction_type" name="transaction_type" id="transaction_type">
+			  <select class="form-select transaction_type bo-select-badge" name="transaction_type" id="transaction_type">
 				  <option value="">---Select---</option>
 				  <option <?=old_select('transaction_type','CFA to GH₵')?> value="CFA to GH₵">CFA to GH₵</option>
 				  <option <?=old_select('transaction_type','GH₵ to CFA')?> value="GH₵ to CFA">GH₵ to CFA</option>
@@ -68,7 +69,7 @@
 
 			<div class="mb-3 col-md-12 col-lg-6 wallet_in_id">
 			  <label for="wallet_in_id" class="form-label">Receiving wallet</label>
-			  <select class="form-select id_type" name="wallet_in_id" id="wallet_in_id">
+			  <select class="form-select id_type bo-select-badge" name="wallet_in_id" id="wallet_in_id">
 				  <option value="">---Select---</option>
 				  <?php if(!empty($wallets)):?>
 				  	<?php foreach ($wallets as $wallet): ?>			  		
@@ -83,7 +84,7 @@
 
 			<div class="mb-3 col-md-12 col-lg-6 wallet_out_id">
 			  <label for="wallet_out_id" class="form-label">Paying wallet</label>
-			  <select class="form-select id_type" name="wallet_out_id" id="wallet_out_id">
+			  <select class="form-select id_type bo-select-badge" name="wallet_out_id" id="wallet_out_id">
 				  <option value="">---Select---</option>
 				  <?php if(!empty($wallets)):?>
 				  	<?php foreach ($wallets as $wallet): ?>			  		
@@ -98,7 +99,7 @@
 
 			<div class="mb-3 col-md-12 col-lg-6 transaction_status">
 			  <label for="transaction_status" class="form-label">Status</label>
-			  <select class="form-select transaction_status" name="transaction_status">
+			  <select class="form-select transaction_status bo-select-badge" name="transaction_status">
 				  <option value="">---Select---</option>
 				  <option <?=old_select('transaction_status','Draft')?> value="Draft">Draft</option>
 				  <option <?=old_select('transaction_status','Pending')?> value="Pending">Pending</option>

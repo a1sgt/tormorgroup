@@ -1,4 +1,5 @@
 <?php if(user_can('view_cfa')):?>
+<?php require_once plugin_path('views/admin/select-badges.php'); ?>
 <?php
 	$drawerBalanceGhs = $drawerSnapshot['ghs_balance'] ?? 0;
 	$drawerBalanceCfa = $drawerSnapshot['cfa_balance'] ?? 0;
@@ -664,7 +665,7 @@
 					<div class="row g-2 align-items-end">
 						<div class="col-md-3">
 							<label class="form-label small text-white-50 mb-1" for="rateChartMode">View</label>
-							<select class="form-select form-select-sm" id="rateChartMode">
+							<select class="form-select form-select-sm bo-select-badge" id="rateChartMode">
 								<option value="line">Rates line</option>
 								<option value="ohlc">OHLC range</option>
 								<option value="spread">Spread</option>
@@ -673,7 +674,7 @@
 						</div>
 						<div class="col-md-3">
 							<label class="form-label small text-white-50 mb-1" for="rateInterval">Interval</label>
-							<select class="form-select form-select-sm" id="rateInterval">
+							<select class="form-select form-select-sm bo-select-badge" id="rateInterval">
 								<option value="auto">Auto</option>
 								<option value="5m">5 min</option>
 								<option value="15m">15 min</option>
@@ -1686,7 +1687,10 @@
             rateState.time_from = '';
             rateState.time_to = '';
             rateState.interval = 'auto';
-            if(rateInterval) rateInterval.value = 'auto';
+            if(rateInterval){
+              rateInterval.value = 'auto';
+              rateInterval.dispatchEvent(new Event('change', {bubbles:true}));
+            }
             if(rateStartDate) rateStartDate.value = '';
             if(rateEndDate) rateEndDate.value = '';
             if(rateStartTime) rateStartTime.value = '';

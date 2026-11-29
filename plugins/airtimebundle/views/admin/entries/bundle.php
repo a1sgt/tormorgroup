@@ -734,9 +734,9 @@ $mtnDataBundleInitialCharge = 0;
   $currencyCoinRows = [
     ['value' => '2', 'label' => 'GH&cent;2', 'mark' => 'GH&cent;', 'display' => '2', 'tone' => 'gold'],
     ['value' => '1', 'label' => 'GH&cent;1', 'mark' => 'GH&cent;', 'display' => '1', 'tone' => 'silver'],
-    ['value' => '0.5', 'label' => '50p', 'mark' => 'p', 'display' => '50', 'tone' => 'bronze'],
-    ['value' => '0.2', 'label' => '20p', 'mark' => 'p', 'display' => '20', 'tone' => 'silver'],
-    ['value' => '0.1', 'label' => '10p', 'mark' => 'p', 'display' => '10', 'tone' => 'gold'],
+    ['value' => '0.5', 'label' => '50 peswas', 'mark' => 'p', 'display' => '50', 'tone' => 'bronze'],
+    ['value' => '0.2', 'label' => '20 peswas', 'mark' => 'p', 'display' => '20', 'tone' => 'silver'],
+    ['value' => '0.1', 'label' => '10 peswas', 'mark' => 'p', 'display' => '10', 'tone' => 'gold'],
     ['value' => '0.05', 'label' => '5 peswas', 'mark' => 'p', 'display' => '5', 'tone' => 'bronze'],
     ['value' => '0.01', 'label' => '1 peswa', 'mark' => 'p', 'display' => '1', 'tone' => 'silver'],
   ];

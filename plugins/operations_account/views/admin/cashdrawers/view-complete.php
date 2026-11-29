@@ -379,7 +379,7 @@
                                 <td>
                                     <span class="badge bg-warning text-black rounded-circle"><?= $id ?></span>
                                 </td>
-                                <td>GHS <?= number_format($rRow->denomination, 2) ?></td>
+                                <td><?= htmlspecialchars(operations_account_cashdrawer_denomination_label('GHS', (float)$rRow->denomination), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><?= esc($rRow->count ?? '') ?></td>
                                 <td>GHS <?= number_format($rRow->volume ?? 0, 2) ?></td>
                             </tr>

@@ -8,6 +8,12 @@ $currencyImageLabels = [
 ];
 ?>
 <link rel="stylesheet" href="<?=htmlspecialchars(plugin_http_path('assets/css/style.css'), ENT_QUOTES, 'UTF-8')?>?v=<?=filemtime(__DIR__ . '/../../assets/css/style.css') ?: 1?>">
+<?php
+$selectBadgeCssVersion = filemtime(ROOTPATH . 'plugins/backoffice/assets/css/select-badges.css') ?: 1;
+$selectBadgeJsVersion = filemtime(ROOTPATH . 'plugins/backoffice/assets/js/select-badges.js') ?: 1;
+?>
+<link rel="stylesheet" href="<?=ROOT?>/plugins/backoffice/assets/css/select-badges.css?v=<?=$selectBadgeCssVersion?>">
+<script src="<?=ROOT?>/plugins/backoffice/assets/js/select-badges.js?v=<?=$selectBadgeJsVersion?>"></script>
 <div class="currency-image-settings">
 	<div class="currency-images-intro mb-3">
 		<div>
@@ -40,13 +46,13 @@ $currencyImageLabels = [
 				<input class="form-control" id="currencyImageSearch" type="search" placeholder="Search value or currency…" autocomplete="off">
 			</label>
 			<label class="visually-hidden" for="currencyImageKindFilter">Filter by type</label>
-			<select class="form-select currency-image-filter" id="currencyImageKindFilter">
+			<select class="form-select currency-image-filter bo-select-badge" id="currencyImageKindFilter">
 				<option value="all">All types</option>
 				<option value="coin">Coins</option>
 				<option value="banknote">Banknotes</option>
 			</select>
 			<label class="visually-hidden" for="currencyImageStatusFilter">Filter by image status</label>
-			<select class="form-select currency-image-filter" id="currencyImageStatusFilter">
+			<select class="form-select currency-image-filter bo-select-badge" id="currencyImageStatusFilter">
 				<option value="all">All images</option>
 				<option value="missing">Missing</option>
 				<option value="set">Images set</option>
@@ -97,11 +103,17 @@ $currencyImageLabels = [
 					: (float)$denomination < 500;
 				$imageKind = $isCoin ? 'Coin' : 'Banknote';
 				$isImageSet = $imageUrl !== '';
-				$denominationLabel = $currency === 'GHS' && $denomination === '0.05'
-					? '5 peswas (GHS 0.05)'
-					: ($currency === 'GHS' && $denomination === '0.01' ? '1 peswa (GHS 0.01)' : $denomination . ' ' . $currency);
+				$peswaValue = (int)round((float)$denomination * 100);
+				$isPeswa = $currency === 'GHS' && (float)$denomination < 1;
+				$denominationLabel = $isPeswa
+					? $peswaValue . ($peswaValue === 1 ? ' peswa' : ' peswas')
+					: $denomination . ' ' . $currency;
+				$placeholderValue = $isPeswa ? (string)$peswaValue : $denomination;
+				$placeholderCode = $isPeswa
+					? ($peswaValue === 1 ? 'PESWA' : 'PESWAS')
+					: $currency;
 			?>
-			<div class="currency-image-option" data-currency="<?=htmlspecialchars($currency, ENT_QUOTES, 'UTF-8')?>" data-denomination="<?=htmlspecialchars($denomination, ENT_QUOTES, 'UTF-8')?>" data-kind="<?=strtolower($imageKind)?>" data-set="<?=$isImageSet ? 'true' : 'false'?>" data-custom="<?=$isCustomImage ? 'true' : 'false'?>" data-search="<?=htmlspecialchars(strtolower($denominationLabel . ' ' . $imageKind . ' ' . $currency), ENT_QUOTES, 'UTF-8')?>" data-label="<?=htmlspecialchars($denominationLabel, ENT_QUOTES, 'UTF-8')?>">
+			<div class="currency-image-option" data-currency="<?=htmlspecialchars($currency, ENT_QUOTES, 'UTF-8')?>" data-denomination="<?=htmlspecialchars($denomination, ENT_QUOTES, 'UTF-8')?>" data-kind="<?=strtolower($imageKind)?>" data-set="<?=$isImageSet ? 'true' : 'false'?>" data-custom="<?=$isCustomImage ? 'true' : 'false'?>" data-search="<?=htmlspecialchars(strtolower($denominationLabel . ' ' . $denomination . ' ' . $imageKind . ' ' . $currency), ENT_QUOTES, 'UTF-8')?>" data-label="<?=htmlspecialchars($denominationLabel, ENT_QUOTES, 'UTF-8')?>">
 				<div class="currency-image-preview currency-image-preview--<?=strtolower($currency)?><?=$imageUrl === '' ? ' currency-image-preview--empty' : ''?>" data-initial-set="<?=$isImageSet ? 'true' : 'false'?>">
 					<?php if($imageUrl !== ''):?>
 					<button class="currency-image-preview-button" type="button" data-bs-toggle="modal" data-bs-target="#currencyImagePreviewModal" data-image-src="<?=htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8')?>" data-image-title="<?=htmlspecialchars($denominationLabel, ENT_QUOTES, 'UTF-8')?>" aria-label="View <?=htmlspecialchars($denominationLabel, ENT_QUOTES, 'UTF-8')?> image larger">
@@ -110,8 +122,8 @@ $currencyImageLabels = [
 					</button>
 					<?php else:?>
 					<div class="currency-image-placeholder currency-image-placeholder--<?=strtolower($imageKind)?>" role="img" aria-label="No <?=strtolower($imageKind)?> image set for <?=htmlspecialchars($denominationLabel, ENT_QUOTES, 'UTF-8')?>">
-						<span class="currency-image-placeholder-value"><?=htmlspecialchars($denomination, ENT_QUOTES, 'UTF-8')?></span>
-						<span class="currency-image-placeholder-code"><?=htmlspecialchars($currency, ENT_QUOTES, 'UTF-8')?></span>
+						<span class="currency-image-placeholder-value"><?=htmlspecialchars($placeholderValue, ENT_QUOTES, 'UTF-8')?></span>
+						<span class="currency-image-placeholder-code"><?=htmlspecialchars($placeholderCode, ENT_QUOTES, 'UTF-8')?></span>
 					</div>
 					<span class="currency-image-placeholder-kind"><?=$imageKind?></span>
 					<?php endif?>
@@ -403,7 +415,8 @@ $currencyImageLabels = [
 			search.value = '';
 			kindFilter.value = 'all';
 			statusFilter.value = 'all';
-			updateFilters();
+			kindFilter.dispatchEvent(new Event('change', {bubbles:true}));
+			statusFilter.dispatchEvent(new Event('change', {bubbles:true}));
 			search.focus();
 		});
 

@@ -338,27 +338,27 @@
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.5">
-	              <td class="px-5">50p</td>
+	              <td class="px-5">50 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.2">
-	              <td class="px-5">20p</td>
+	              <td class="px-5">20 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.1">
-	              <td class="px-5">10p</td>
+	              <td class="px-5">10 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.05">
-	              <td class="px-5">5 peswas (GHS 0.05)</td>
+	              <td class="px-5">5 peswas</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
 	            <tr data-denomination="0.01">
-	              <td class="px-5">1 peswa (GHS 0.01)</td>
+	              <td class="px-5">1 peswa</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
