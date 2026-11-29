@@ -296,6 +296,16 @@
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
+	            <tr data-denomination="0.05">
+	              <td class="px-5">5 peswas (GHS 0.05)</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
+	            </tr>
+	            <tr data-denomination="0.01">
+	              <td class="px-5">1 peswa (GHS 0.01)</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
+	            </tr>
 	          </tbody>
 	          <tfoot>
 	            <tr>

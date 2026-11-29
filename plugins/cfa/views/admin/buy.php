@@ -415,6 +415,11 @@
 
 	            </tr>
 
+	            <tr data-denomination="250" data-currency="CFA">
+	              <td class="px-5">250CFA</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
+	            </tr>
 	            <tr data-denomination="200" data-currency="CFA">
 
 	              <td class="px-5">200CFA</td>
@@ -445,16 +450,11 @@
 
 	            </tr>
 
-	            <tr data-denomination="20" data-currency="CFA">
-
-	              <td class="px-5">20CFA</td>
-
+	            <tr data-denomination="25" data-currency="CFA">
+	              <td class="px-5">25CFA</td>
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
-
-	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
-
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
 	            </tr>
-
 	            <tr data-denomination="10" data-currency="CFA">
 
 	              <td class="px-5">10CFA</td>
@@ -696,6 +696,16 @@
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 
 	            </tr>
+	            <tr data-denomination="0.05" data-currency="GHS">
+	              <td class="px-5">5 peswas (GHS 0.05)</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
+	            </tr>
+	            <tr data-denomination="0.01" data-currency="GHS">
+	              <td class="px-5">1 peswa (GHS 0.01)</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Volume" readonly></td>
+	            </tr>
 
 	          </tbody>
 
@@ -815,7 +825,7 @@
 	  const savedDenos = localStorage.getItem("denosData");
 	  let changeDenos = [];
 	  const changeCurrency = 'CFA';
-	  const changeDenominations = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
+	  const changeDenominations = [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10, 5, 2, 1];
 	  const drawerSnapshot = <?=json_encode($drawerSnapshot ?? [], JSON_UNESCAPED_SLASHES)?>;
 	  const changeCurrencyLabel = 'CFA';
 	  const receiptCurrencyType = 'CFA';

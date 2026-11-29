@@ -1221,7 +1221,7 @@ function boPayRenderDenosTable() {
 	}
 	var cur = String(ctx.currency || 'GHS').toUpperCase();
 	var GHS_DENOS = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
-	var CFA_DENOS = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+	var CFA_DENOS = [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10];
 	function formatDenoOption(n){
 		try{ return Number(n).toLocaleString(undefined, { minimumFractionDigits: (cur === 'CFA') ? 0 : 2, maximumFractionDigits: (cur === 'CFA') ? 0 : 2 }); }catch(e){ return String(n); }
 	}
@@ -1676,7 +1676,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			var cur = String(window.boPayModal.currency || '').toUpperCase();
 			if (cur === 'GHS' || cur === 'CFA') {
 				var DENOS = (cur === 'CFA')
-					? [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10]
+					? [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10]
 					: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
 				var used = new Set();
 				window.boPayModal.denos.forEach(function(it){

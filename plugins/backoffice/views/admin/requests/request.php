@@ -812,7 +812,7 @@ function renderDenosTable() {
 	}
 	var cur = String(ctx.currency || 'GHS').toUpperCase();
 	var DENOS = (cur === 'CFA')
-		? [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10]
+		? [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10]
 		: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
 	function formatDenoOption(n){
 		try{
@@ -1643,7 +1643,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (!Array.isArray(window.boReqModal.denos)) window.boReqModal.denos = [];
 			var cur = String(window.boReqModal.currency || 'GHS').toUpperCase();
 			var DENOS = (cur === 'CFA')
-				? [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10]
+				? [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10]
 				: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
 			var used = new Set();
 			window.boReqModal.denos.forEach(function(it){

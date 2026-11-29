@@ -276,7 +276,7 @@
 		  </thead>
 		  <tbody>
 			<?php $denomsGhs = [200,100,50,20,10,5,2,1,0.5,0.2,0.1]; ?>
-			<?php $denomsCfa = [10000,5000,2000,1000,500,200,100,50,20,10]; ?>
+			<?php $denomsCfa = [10000,5000,2000,1000,500,250,200,100,50,25,10]; ?>
 			<?php foreach($denomsGhs as $deno): ?>
 			<tr data-currency="GHS" data-denomination="<?=$deno?>">
 			  <td>GH&#x20B5;<?=rtrim(rtrim(number_format($deno,2), '0'), '.')?></td>

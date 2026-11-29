@@ -658,7 +658,7 @@
 							</tr>
 						</thead>
 						<tbody>
-							<?php $denoms = [200,100,50,20,10,5,2,1,0.5,0.2,0.1]; ?>
+							<?php $denoms = [200,100,50,20,10,5,2,1,0.5,0.2,0.1,0.05,0.01]; ?>
 							<?php foreach($denoms as $d): ?>
 								<tr data-denomination="<?=$d?>">
 									<td class="px-3">GHS <?=esc($d)?></td>
@@ -723,7 +723,7 @@
 							</tr>
 						</thead>
 						<tbody>
-							<?php $denomsOut = [200,100,50,20,10,5,2,1,0.5,0.2,0.1]; ?>
+							<?php $denomsOut = [200,100,50,20,10,5,2,1,0.5,0.2,0.1,0.05,0.01]; ?>
 							<?php foreach($denomsOut as $d): ?>
 								<tr data-denomination="<?=$d?>">
 									<td class="px-3">GHS <?=esc($d)?></td>

@@ -7,6 +7,7 @@ $currencyImageLabels = [
 	'CFA' => 'CFA franc (XOF)',
 ];
 ?>
+<link rel="stylesheet" href="<?=htmlspecialchars(plugin_http_path('assets/css/style.css'), ENT_QUOTES, 'UTF-8')?>?v=<?=filemtime(__DIR__ . '/../../assets/css/style.css') ?: 1?>">
 <div class="currency-image-settings">
 	<div class="currency-images-intro mb-3">
 		<div>

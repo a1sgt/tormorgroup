@@ -737,6 +737,8 @@ $mtnDataBundleInitialCharge = 0;
     ['value' => '0.5', 'label' => '50p', 'mark' => 'p', 'display' => '50', 'tone' => 'bronze'],
     ['value' => '0.2', 'label' => '20p', 'mark' => 'p', 'display' => '20', 'tone' => 'silver'],
     ['value' => '0.1', 'label' => '10p', 'mark' => 'p', 'display' => '10', 'tone' => 'gold'],
+    ['value' => '0.05', 'label' => '5 peswas', 'mark' => 'p', 'display' => '5', 'tone' => 'bronze'],
+    ['value' => '0.01', 'label' => '1 peswa', 'mark' => 'p', 'display' => '1', 'tone' => 'silver'],
   ];
   ?>
   <div class="modal fade currency-calculator-modal" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
@@ -1485,7 +1487,7 @@ $mtnDataBundleInitialCharge = 0;
     const bundleChangeAlertText = document.getElementById('bundleChangeAlertText');
     const changeModalEl = document.getElementById('bundleChangeModal');
     const bundleChangeModal = changeModalEl ? new bootstrap.Modal(changeModalEl) : null;
-    const cashDenominationOptions = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
+    const cashDenominationOptions = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.01];
 
     const mashupCategories = ['MASHUP', 'MTN-DATA', 'AT-DATA', 'TELECEL-DATA'];
     const specialCategories = ['5959', 'MTN UP2U', 'ISHARE', 'JUST4U'];

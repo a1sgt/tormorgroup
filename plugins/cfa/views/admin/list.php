@@ -5,7 +5,7 @@
 	$drawerHistoryGhs = $drawerSnapshot['ghs_history'] ?? [];
 	$drawerHistoryCfa = $drawerSnapshot['cfa_history'] ?? [];
 	$hasDrawer = !empty($drawerSnapshot);
-	$cfaDenominations = [10000,5000,2000,1000,500,200,100,50,20,10];
+	$cfaDenominations = [10000,5000,2000,1000,500,250,200,100,50,25,10];
 	$rows = ($rows ?? []) ?: [];
 	$totalTransactions = count($rows);
 	$totalAmountCfa = $total_amount_cfa ?? 0;

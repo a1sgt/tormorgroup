@@ -427,7 +427,7 @@
 	const canAcknowledge = <?=json_encode((bool)$canAcknowledge)?>;
 	const canComplete = <?=json_encode((bool)$canComplete)?>;
 	const GHS_DENOS = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
-	const CFA_DENOS = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+	const CFA_DENOS = [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10];
 
 	function formatCurrency(amount){
 		const value = Number(amount || 0);

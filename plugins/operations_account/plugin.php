@@ -579,10 +579,10 @@ if(!function_exists('operations_account_denomination_catalog')){
 	{
 		$currency = strtoupper(trim($currency));
 		if ($currency === 'CFA') {
-			return [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+			return [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10];
 		}
 
-		return [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
+		return [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.01];
 	}
 }
 

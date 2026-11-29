@@ -1828,7 +1828,7 @@
 									<table class="table table-sm">
 										<thead><tr><th>NOTE</th><th>COUNT</th><th>VOLUME</th></tr></thead>
 										<tbody>
-											<?php foreach([200,100,50,20,10,5,2,1,0.5,0.2,0.1] as $d): ?>
+											<?php foreach([200,100,50,20,10,5,2,1,0.5,0.2,0.1,0.05,0.01] as $d): ?>
 											<tr data-denomination="<?=$d?>"><td>GH&#8373; <?=esc($d)?></td>
 												<td><input type="number" min="0" step="1" class="form-control wd-ghs-count count-input" placeholder="0"></td>
 												<td><input type="text" class="form-control wd-ghs-volume volume-input" readonly placeholder="0.00"></td>
@@ -1858,7 +1858,7 @@
 									<table class="table table-sm">
 										<thead><tr><th>NOTE</th><th>COUNT</th><th>VOLUME</th></tr></thead>
 										<tbody>
-											<?php foreach([10000,5000,2000,1000,500,200,100,50,20,10,5,2,1] as $d): ?>
+											<?php foreach([10000,5000,2000,1000,500,250,200,100,50,25,10,5,2,1] as $d): ?>
 											<tr data-denomination="<?=$d?>"><td><?=esc($d)?> CFA</td>
 												<td><input type="number" min="0" step="1" class="form-control wd-cfa-count count-input" placeholder="0"></td>
 												<td><input type="text" class="form-control wd-cfa-volume volume-input" readonly placeholder="0"></td>

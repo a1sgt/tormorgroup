@@ -352,6 +352,16 @@
 	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
 	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
 	            </tr>
+	            <tr data-denomination="0.05">
+	              <td class="px-5">5 peswas (GHS 0.05)</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
+	            </tr>
+	            <tr data-denomination="0.01">
+	              <td class="px-5">1 peswa (GHS 0.01)</td>
+	              <td><input type="number" class="form-control p-1 count-input" placeholder="Enter count"></td>
+	              <td><input type="text" class="form-control p-1 volume-input" placeholder="Enter volume" readonly></td>
+	            </tr>
 	          </tbody>
 	          <tfoot>
 	            <tr>
@@ -834,7 +844,7 @@
     const bundleChangeAlertText = document.getElementById('bundleChangeAlertText');
     const changeModalEl = document.getElementById('bundleChangeModal');
     const bundleChangeModal = changeModalEl ? new bootstrap.Modal(changeModalEl) : null;
-    const cashDenominationOptions = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1];
+    const cashDenominationOptions = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.01];
     const eligibleCategories = ['MASHUP', 'MTN-DATA', 'AT-DATA', 'TELECEL-DATA', '5959', 'MTN UP2U', 'ISHARE', 'JUST4U'];
 
     if (!bundleForm || !categorySelect || !networkSelect || !amountInput || !amountPaidInput || !saveBtn || !denosField) {

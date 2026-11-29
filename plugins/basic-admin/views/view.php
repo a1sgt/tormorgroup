@@ -5378,8 +5378,8 @@ document.addEventListener('DOMContentLoaded', function(){
         const drawerIdInput = document.getElementById('drawerIdInput');
         const exchangeCurrency = document.getElementById('exchangeCurrency');
         const denominationCatalog = {
-            GHS: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1],
-            CFA: [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10]
+            GHS: [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.01],
+            CFA: [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10]
         };
 
         if (!givenOutInputs || !receivedInputs) return;
