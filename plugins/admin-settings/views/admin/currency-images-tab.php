@@ -39,6 +39,10 @@ $currencyImageLabels = [
 				$imageUrl = $imagePath !== ''
 					? (string)(parse_url(app_http_path($imagePath), PHP_URL_PATH) ?: '/' . ltrim($imagePath, '/'))
 					: '';
+				$isCoin = $currency === 'GHS'
+					? (float)$denomination <= 2
+					: (float)$denomination < 500;
+				$imageKind = $isCoin ? 'Coin' : 'Banknote';
 				$denominationLabel = $currency === 'GHS' && $denomination === '0.05'
 					? '5 peswas (GHS 0.05)'
 					: ($currency === 'GHS' && $denomination === '0.01' ? '1 peswa (GHS 0.01)' : $denomination . ' ' . $currency);
@@ -51,8 +55,11 @@ $currencyImageLabels = [
 						<span class="currency-image-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i> View larger</span>
 					</button>
 					<?php else:?>
-					<span><?=htmlspecialchars($currency, ENT_QUOTES, 'UTF-8')?></span>
-					<strong><?=htmlspecialchars($denomination, ENT_QUOTES, 'UTF-8')?></strong>
+					<div class="currency-image-placeholder currency-image-placeholder--<?=strtolower($imageKind)?>" role="img" aria-label="No <?=strtolower($imageKind)?> image set for <?=htmlspecialchars($denominationLabel, ENT_QUOTES, 'UTF-8')?>">
+						<span class="currency-image-placeholder-value"><?=htmlspecialchars($denomination, ENT_QUOTES, 'UTF-8')?></span>
+						<span class="currency-image-placeholder-code"><?=htmlspecialchars($currency, ENT_QUOTES, 'UTF-8')?></span>
+					</div>
+					<span class="currency-image-placeholder-kind"><?=$imageKind?></span>
 					<?php endif?>
 				</div>
 				<div class="currency-image-controls">
