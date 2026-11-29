@@ -21,6 +21,8 @@ set_value([
 
 ]);
 
+require_once __DIR__ . '/helpers/other-services.php';
+
 if(!function_exists('sims_json_response')){
 	function sims_json_response(array $payload, int $status = 200): void
 	{
@@ -838,6 +840,11 @@ add_action('controller',function(){
 
 	if(URL(1) == $vars['plugin_route'] && $req->posted())
 	{
+		if(URL(2) === 'other-services'){
+			require plugin_path('controllers/other-services-controller.php');
+			return;
+		}
+
 		$ses = new \Core\Session;
 		$sim = new \Sims\Sim;
 		$transaction = new \Sims\Transaction;
@@ -887,6 +894,73 @@ add_action('basic-admin_main_content',function(){
 	$users = $user->where(['deleted'=>0]);
 
 	if(URL(1) == $vars['plugin_route']){
+		if(URL(2) === 'other-services'){
+			$db = new \Core\Database;
+			$session = get_session();
+			$canAccessOtherServices = user_can('view_sim') || user_can('add_sim') || user_can('edit_sim');
+			$canViewAllOtherServices = sims_user_can_view_all($session) || user_can('edit_sim');
+			if(!$canAccessOtherServices){
+				require plugin_path('views/admin/other-services-list.php');
+				return;
+			}
+			if(!sims_ensure_other_services_schema()){
+				$serviceSchemaError = true;
+				require plugin_path('views/admin/other-services-list.php');
+				return;
+			}
+
+			$serviceAction = URL(3) ?? '';
+			if($serviceAction === 'add'){
+				require plugin_path('views/admin/other-services-add.php');
+				return;
+			}
+			if($serviceAction === 'view'){
+				$serviceId = filter_var(URL(4) ?? '', FILTER_VALIDATE_INT);
+				$serviceScopeSql = $canViewAllOtherServices ? '' : ' AND s.created_by = :scope_user_id';
+				$serviceParams = ['id' => (int)$serviceId];
+				if(!$canViewAllOtherServices) $serviceParams['scope_user_id'] = (int)($session->id ?? 0);
+				$serviceRows = $serviceId ? ($db->query(
+					"SELECT s.*, creator.first_name AS creator_first_name, creator.last_name AS creator_last_name,
+					 updater.first_name AS updater_first_name, updater.last_name AS updater_last_name
+					 FROM sims_other_services s
+					 LEFT JOIN users creator ON creator.id = s.created_by
+					 LEFT JOIN users updater ON updater.id = s.updated_by
+					 WHERE s.id = :id{$serviceScopeSql} LIMIT 1",
+					$serviceParams
+				) ?: []) : [];
+				if($db->has_error){
+					error_log('[sims] Other-service request lookup failed: ' . ($db->error ?: 'database query failed'));
+					message_fail('Unable to load this service request. Please try again.');
+					redirect("{$admin_route}/{$plugin_route}/other-services");
+					return;
+				}
+				$serviceRow = $serviceRows[0] ?? null;
+				if(!$serviceRow){
+					message_fail('Other service request not found.');
+					redirect("{$admin_route}/{$plugin_route}/other-services");
+					return;
+				}
+				require plugin_path('views/admin/other-services-view.php');
+				return;
+			}
+
+			$serviceScopeSql = $canViewAllOtherServices ? '' : ' WHERE s.created_by = :scope_user_id';
+			$serviceParams = $canViewAllOtherServices ? [] : ['scope_user_id' => (int)($session->id ?? 0)];
+			$otherServices = $db->query(
+				"SELECT s.*, creator.first_name AS creator_first_name, creator.last_name AS creator_last_name
+				 FROM sims_other_services s
+				 LEFT JOIN users creator ON creator.id = s.created_by
+				 {$serviceScopeSql}
+				 ORDER BY s.id DESC LIMIT 500",
+				$serviceParams
+			) ?: [];
+			if($db->has_error){
+				error_log('[sims] Other-service list query failed: ' . ($db->error ?: 'database query failed'));
+				$serviceLoadError = true;
+			}
+			require plugin_path('views/admin/other-services-list.php');
+			return;
+		}
 
 		$id = URL(3) ?? null;
 		//session data

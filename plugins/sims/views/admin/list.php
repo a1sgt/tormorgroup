@@ -687,9 +687,25 @@ body[data-bs-theme='light'] .sim-analytics .leaderboard-card {
                 <small class="text-muted">Filter, manage, and inspect all SIM inventory records</small>
             </div>
         </div>
-        <span class="badge bg-warning text-dark font-monospace fs-6">
-            <?= count($rows ?? []) ?> Records
-        </span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge bg-warning text-dark font-monospace fs-6">
+                <?= count($rows ?? []) ?> Records
+            </span>
+            <a class="btn btn-outline-info btn-sm" href="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/other-services">
+                <i class="fa-solid fa-list-check me-1" aria-hidden="true"></i>Other services
+            </a>
+            <?php if(user_can('add_sim')):?>
+            <div class="btn-group">
+                <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/add">New SIM</a></li>
+                    <li><a class="dropdown-item" href="<?=ROOT?>/<?=$admin_route?>/<?=$plugin_route?>/other-services/add">Other services</a></li>
+                </ul>
+            </div>
+            <?php endif?>
+        </div>
     </header>
     <div class="p-4 border-bottom border-secondary border-opacity-10">
         <form id="simFiltersForm" class="w-100" data-bo-allow-multi-submit="1">
