@@ -466,13 +466,212 @@ if(!function_exists('admin_settings_currency_image_maps'))
 	}
 }
 
+if(!function_exists('admin_settings_ensure_currency_image_history_schema'))
+{
+	function admin_settings_ensure_currency_image_history_schema(): bool
+	{
+		try {
+			$db = new \Core\Database;
+			$db->query("
+				CREATE TABLE IF NOT EXISTS settings_currency_image_history (
+					id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+					settings_id INT UNSIGNED NOT NULL,
+					currency VARCHAR(8) NOT NULL,
+					denomination VARCHAR(24) NOT NULL,
+					change_action VARCHAR(16) NOT NULL,
+					previous_path VARCHAR(1024) DEFAULT NULL,
+					new_path VARCHAR(1024) DEFAULT NULL,
+					changed_by INT UNSIGNED DEFAULT NULL,
+					changed_by_name VARCHAR(191) DEFAULT NULL,
+					date_created DATETIME NOT NULL,
+					PRIMARY KEY (id),
+					KEY settings_currency_denomination (settings_id, currency, denomination, id),
+					KEY date_created (date_created)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+			");
+			if($db->has_error){
+				throw new \RuntimeException($db->error ?: 'Unable to create the currency image history table.');
+			}
+			return true;
+		} catch (\Throwable $e) {
+			error_log('[admin-settings] Currency image history schema failed: ' . $e->getMessage());
+			return false;
+		}
+	}
+}
+
+if(!function_exists('admin_settings_fetch_currency_image_history'))
+{
+	function admin_settings_fetch_currency_image_history(int $settingsId): ?array
+	{
+		if($settingsId <= 0 || !admin_settings_ensure_currency_image_history_schema()){
+			return null;
+		}
+
+		try {
+			$db = new \Core\Database;
+			$rows = $db->query(
+				"SELECT id, currency, denomination, change_action AS action, previous_path, new_path, changed_by_name, date_created
+				 FROM settings_currency_image_history
+				 WHERE settings_id = :settings_id
+				 ORDER BY id DESC
+				 LIMIT 1000",
+				['settings_id' => $settingsId]
+			);
+			if($db->has_error){
+				throw new \RuntimeException($db->error ?: 'Unable to query currency image history.');
+			}
+			return is_array($rows) ? $rows : [];
+		} catch (\Throwable $e) {
+			error_log('[admin-settings] Currency image history fetch failed: ' . $e->getMessage());
+			return null;
+		}
+	}
+}
+
+if(!function_exists('admin_settings_currency_image_history_restore_target'))
+{
+	function admin_settings_currency_image_history_restore_target(int $settingsId, string $currency, string $denomination, int $historyId): array
+	{
+		if($settingsId <= 0 || $historyId <= 0 || !admin_settings_ensure_currency_image_history_schema()){
+			return ['valid' => false, 'error' => 'Image history is unavailable. Refresh the page and try again.'];
+		}
+
+		try {
+			$db = new \Core\Database;
+			$rows = $db->query(
+				"SELECT previous_path
+				 FROM settings_currency_image_history
+				 WHERE id = :id AND settings_id = :settings_id AND currency = :currency AND denomination = :denomination
+				 LIMIT 1",
+				[
+					'id' => $historyId,
+					'settings_id' => $settingsId,
+					'currency' => $currency,
+					'denomination' => $denomination,
+				]
+			);
+			if($db->has_error){
+				throw new \RuntimeException($db->error ?: 'Unable to query the requested currency image history entry.');
+			}
+			$row = is_array($rows) ? ($rows[0] ?? null) : null;
+			if(!$row){
+				return ['valid' => false, 'error' => 'That image history entry could not be found. Refresh the page and try again.'];
+			}
+
+			$path = trim((string)($row->previous_path ?? ''));
+			if($path === ''){
+				return ['valid' => true, 'path' => null];
+			}
+			if(!str_starts_with($path, 'uploads/') || in_array('..', explode('/', $path), true)){
+				return ['valid' => false, 'error' => 'That history entry contains an invalid image path.'];
+			}
+			$uploadsRoot = realpath(ROOTPATH . 'uploads');
+			$absolutePath = realpath(ROOTPATH . $path);
+			if($uploadsRoot === false || $absolutePath === false || !str_starts_with($absolutePath, $uploadsRoot . DIRECTORY_SEPARATOR) || !is_file($absolutePath)){
+				return ['valid' => false, 'error' => 'The previous image file is no longer available.'];
+			}
+
+			return ['valid' => true, 'path' => $path];
+		} catch (\Throwable $e) {
+			error_log('[admin-settings] Currency image history restore lookup failed: ' . $e->getMessage());
+			return ['valid' => false, 'error' => 'Image history could not be read. Refresh the page and try again.'];
+		}
+	}
+}
+
+if(!function_exists('admin_settings_record_currency_image_history'))
+{
+	function admin_settings_record_currency_image_history(int $settingsId, array $oldMaps, array $newMaps, array $restored = []): bool
+	{
+		if($settingsId <= 0 || !admin_settings_ensure_currency_image_history_schema()){
+			return false;
+		}
+
+		try {
+			$session = get_session();
+			$userId = (int)($session->id ?? 0);
+			$userName = trim((string)(($session->first_name ?? '') . ' ' . ($session->last_name ?? '')));
+			if($userName === ''){
+				$userName = $userId > 0 ? 'User #' . $userId : 'System';
+			}
+
+			$db = new \Core\Database;
+			$timestamp = date('Y-m-d H:i:s');
+			foreach (admin_settings_currency_image_denominations() as $currency => $denominations){
+				foreach ($denominations as $denomination){
+					$previousPath = trim((string)($oldMaps[$currency][$denomination] ?? ''));
+					$newPath = trim((string)($newMaps[$currency][$denomination] ?? ''));
+					if($previousPath === $newPath){
+						continue;
+					}
+
+					$wasRestored = !empty($restored[$currency][$denomination]);
+					$action = $wasRestored
+						? 'restored'
+						: ($newPath === '' ? 'removed' : ($previousPath === '' ? 'added' : 'replaced'));
+					$db->query(
+						"INSERT INTO settings_currency_image_history
+						 (settings_id, currency, denomination, change_action, previous_path, new_path, changed_by, changed_by_name, date_created)
+						 VALUES (:settings_id, :currency, :denomination, :action, :previous_path, :new_path, :changed_by, :changed_by_name, :date_created)",
+						[
+							'settings_id' => $settingsId,
+							'currency' => $currency,
+							'denomination' => $denomination,
+							'action' => $action,
+							'previous_path' => $previousPath !== '' ? $previousPath : null,
+							'new_path' => $newPath !== '' ? $newPath : null,
+							'changed_by' => $userId > 0 ? $userId : null,
+							'changed_by_name' => $userName,
+							'date_created' => $timestamp,
+						]
+					);
+					if($db->has_error){
+						throw new \RuntimeException($db->error ?: 'Unable to record a currency image history entry.');
+					}
+				}
+			}
+
+			return true;
+		} catch (\Throwable $e) {
+			error_log('[admin-settings] Currency image history insert failed: ' . $e->getMessage());
+			return false;
+		}
+	}
+}
+
+if(!function_exists('admin_settings_currency_image_path_has_history'))
+{
+	function admin_settings_currency_image_path_has_history(string $path): bool
+	{
+		try {
+			$db = new \Core\Database;
+			$rows = $db->query(
+				"SELECT id FROM settings_currency_image_history
+				 WHERE previous_path = :path OR new_path = :path
+				 LIMIT 1",
+				['path' => $path]
+			);
+			if($db->has_error){
+				throw new \RuntimeException($db->error ?: 'Unable to check currency image history references.');
+			}
+			return !empty($rows);
+		} catch (\Throwable $e) {
+			error_log('[admin-settings] Currency image history retention check failed: ' . $e->getMessage());
+			return true;
+		}
+	}
+}
+
 if(!function_exists('admin_settings_process_currency_image_uploads'))
 {
-	function admin_settings_process_currency_image_uploads(\Core\Request $request, array $postdata, ?object $row = null): array
+	function admin_settings_process_currency_image_uploads(\Core\Request $request, array &$postdata, ?object $row = null): array
 	{
 		$maps = admin_settings_currency_image_maps($row, false);
+		$oldMaps = $maps;
 		$updates = [];
 		$uploadErrors = [];
+		$restored = [];
 		$existingErrors = (array)($request->upload_errors ?? []);
 
 		foreach (admin_settings_currency_image_denominations() as $currency => $denominations){
@@ -480,8 +679,35 @@ if(!function_exists('admin_settings_process_currency_image_uploads'))
 				$token = str_replace('.', 'p', $denomination);
 				$fileField = 'currency_' . strtolower($currency) . '_image_' . $token;
 				$removeField = 'remove_currency_' . strtolower($currency) . '_image_' . $token;
+				$restoreField = 'restore_currency_' . strtolower($currency) . '_image_' . $token;
+				$restoreValue = trim((string)($postdata[$restoreField] ?? ''));
+				$restoreHistoryId = $restoreValue === '' ? 0 : filter_var($restoreValue, FILTER_VALIDATE_INT);
 				$removeImage = !empty($postdata[$removeField]);
-				unset($postdata[$fileField], $postdata[$removeField]);
+				unset($postdata[$fileField], $postdata[$removeField], $postdata[$restoreField]);
+
+				if($restoreValue !== ''){
+					if($restoreHistoryId === false || $restoreHistoryId <= 0){
+						$uploadErrors[$restoreField] = 'The selected image history entry is invalid.';
+						continue;
+					}
+					$restoreTarget = admin_settings_currency_image_history_restore_target(
+						(int)($row->id ?? 0),
+						$currency,
+						$denomination,
+						(int)$restoreHistoryId
+					);
+					if(empty($restoreTarget['valid'])){
+						$uploadErrors[$restoreField] = (string)($restoreTarget['error'] ?? 'The selected image could not be restored.');
+						continue;
+					}
+					if(!empty($restoreTarget['path'])){
+						$maps[$currency][$denomination] = $restoreTarget['path'];
+					}else{
+						unset($maps[$currency][$denomination]);
+					}
+					$restored[$currency][$denomination] = true;
+					continue;
+				}
 
 				if($removeImage){
 					unset($maps[$currency][$denomination]);
@@ -504,7 +730,7 @@ if(!function_exists('admin_settings_process_currency_image_uploads'))
 		}
 
 		$request->upload_errors = array_merge($existingErrors, $uploadErrors);
-		return ['data' => $updates, 'errors' => $uploadErrors, 'maps' => $maps];
+		return ['data' => $updates, 'errors' => $uploadErrors, 'maps' => $maps, 'old_maps' => $oldMaps, 'restored' => $restored];
 	}
 }
 
@@ -519,6 +745,7 @@ if(!function_exists('admin_settings_delete_replaced_currency_images'))
 		foreach ($oldMaps as $currency => $images){
 			foreach ($images as $denomination => $oldPath){
 				if(($newMaps[$currency][$denomination] ?? '') === $oldPath) continue;
+				if(admin_settings_currency_image_path_has_history($oldPath)) continue;
 				$absolutePath = realpath(ROOTPATH . $oldPath);
 				if($absolutePath === false || !str_starts_with($absolutePath, $uploadsRoot . DIRECTORY_SEPARATOR)) continue;
 				if(is_file($absolutePath)) @unlink($absolutePath);

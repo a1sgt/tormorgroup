@@ -75,10 +75,20 @@ if(!empty($editRow))
 
 			if(!empty($postdata['image']) && !empty($editRow->image) && file_exists($editRow->image))
 				unlink($editRow->image);
-			admin_settings_delete_replaced_currency_images($editRow, $currencyImageUploads['maps']);
  
 			$info['success'] = true;
 			$info['message'] = "Record edited successfully!";
+			$imageHistorySaved = admin_settings_record_currency_image_history(
+				(int)$editRow->id,
+				$currencyImageUploads['old_maps'],
+				$currencyImageUploads['maps'],
+				$currencyImageUploads['restored']
+			);
+			if(!$imageHistorySaved){
+				$info['message'] = 'Settings were saved, but image change history could not be recorded. Previous image files were retained.';
+			}else{
+				admin_settings_delete_replaced_currency_images($editRow, $currencyImageUploads['maps']);
+			}
 			if(function_exists('admin_settings_record_cfa_rate_history')){
 				$oldBuying = (float)($editRow->buying_rate ?? 0);
 				$oldSelling = (float)($editRow->selling_rate ?? 0);

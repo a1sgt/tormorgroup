@@ -214,7 +214,7 @@
 				}
 			</style>
 
-		<form onsubmit="page.submit(event)" action="<?=$form_action ?? ''?>" method="post" enctype="multipart/form-data">
+		<form id="settingsForm" onsubmit="page.submit(event)" action="<?=$form_action ?? ''?>" method="post" enctype="multipart/form-data">
 			
 			<div class="settings-shell mx-auto">
 				<div class="card settings-card">
@@ -582,7 +582,7 @@
 						<i class="fa-solid fa-chevron-left"></i> Back
 					</button>
 				</a>
-				<button class="btn btn-primary">
+				<button class="btn btn-primary" id="settingsSaveButton" type="submit">
 					<i class="fa-solid fa-save"></i> Save settings
 				</button>
 			</div>

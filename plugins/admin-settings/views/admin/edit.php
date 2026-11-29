@@ -445,7 +445,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 			}
 		</style>
 
-		<form onsubmit="page.submit(event)" action="<?=$form_action ?? ''?>" method="post" enctype="multipart/form-data">
+		<form id="settingsForm" onsubmit="page.submit(event)" action="<?=$form_action ?? ''?>" method="post" enctype="multipart/form-data">
 			
 			<div class="settings-shell mx-auto">
 				<div class="card settings-card">
@@ -979,7 +979,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 						<i class="fa-solid fa-chevron-left"></i> Back
 					</button>
 				</a>
-				<button class="btn btn-primary">
+				<button class="btn btn-primary" id="settingsSaveButton" type="submit">
 					<i class="fa-solid fa-save"></i> Save changes
 				</button>
 			</div>

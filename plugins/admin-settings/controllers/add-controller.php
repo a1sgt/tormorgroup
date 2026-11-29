@@ -46,6 +46,14 @@
  			
  			$info['success'] = true;
 			$info['message'] = "Record added successfully!";
+			if(!admin_settings_record_currency_image_history(
+				(int)($setting->insert_id ?? 0),
+				$currencyImageUploads['old_maps'],
+				$currencyImageUploads['maps'],
+				$currencyImageUploads['restored']
+			)){
+				$info['message'] = 'Settings were saved, but currency image history could not be recorded.';
+			}
 			if(function_exists('admin_settings_record_cfa_rate_history')){
 				admin_settings_record_cfa_rate_history($setting->insert_id ?? 0, $postdata['buying_rate'] ?? 0, $postdata['selling_rate'] ?? 0, 'settings-created');
 			}
