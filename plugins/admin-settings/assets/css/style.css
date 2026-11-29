@@ -7,3 +7,166 @@
 body{
 	font-family: tahoma;
 }
+
+.currency-images-intro{
+	display:flex;
+	align-items:center;
+	justify-content:space-between;
+	gap:1rem;
+	padding:1rem 1.15rem;
+	border:1px solid var(--bs-border-color);
+	border-radius:14px;
+	background:var(--bs-tertiary-bg);
+}
+.currency-image-group{
+	padding:1rem 1.15rem;
+	border:1px solid var(--bs-border-color);
+	border-radius:16px;
+	background:var(--bs-body-bg);
+	box-shadow:0 6px 18px rgba(16,24,40,.06);
+}
+.currency-image-heading{
+	display:flex;
+	align-items:center;
+	gap:.85rem;
+	cursor:pointer;
+	list-style:none;
+}
+.currency-image-heading::-webkit-details-marker{display:none;}
+.currency-image-heading::after{
+	content:"";
+	width:.55rem;
+	height:.55rem;
+	margin-left:.25rem;
+	border-right:2px solid currentColor;
+	border-bottom:2px solid currentColor;
+	transform:rotate(45deg);
+	transition:transform .18s ease;
+}
+.currency-image-group[open] .currency-image-heading::after{transform:rotate(225deg);}
+.currency-image-heading:focus-visible{
+	outline:2px solid var(--bs-primary);
+	outline-offset:4px;
+	border-radius:4px;
+}
+.currency-image-heading-copy{
+	display:flex;
+	flex:1;
+	flex-direction:column;
+	gap:.15rem;
+}
+.currency-image-toggle{font-size:.8rem;}
+.currency-image-toggle-collapse{display:none;}
+.currency-image-group[open] .currency-image-toggle-expand{display:none;}
+.currency-image-group[open] .currency-image-toggle-collapse{display:inline;}
+.currency-image-code{
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	min-width:3.2rem;
+	padding:.45rem .7rem;
+	border-radius:999px;
+	font-size:.75rem;
+	font-weight:800;
+	letter-spacing:.04em;
+}
+.currency-image-code--ghs{color:#176b3a;background:#e6f5eb;}
+.currency-image-code--cfa{color:#155a89;background:#e6f2fb;}
+.currency-image-list{
+	display:grid;
+	grid-template-columns:repeat(auto-fill,minmax(245px,1fr));
+	gap:1rem;
+}
+.currency-image-option{
+	display:grid;
+	grid-template-columns:120px minmax(0,1fr);
+	align-items:center;
+	gap:.9rem;
+	min-width:0;
+	padding:.75rem;
+	border:1px solid var(--bs-border-color);
+	border-radius:12px;
+	background:var(--bs-tertiary-bg);
+}
+.currency-image-preview{
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	width:120px;
+	height:96px;
+	overflow:hidden;
+	border:1px solid var(--bs-border-color);
+	border-radius:9px;
+	background:var(--bs-body-bg);
+	color:var(--bs-secondary-color);
+}
+.currency-image-preview--ghs{box-shadow:inset 0 0 0 3px rgba(25,135,84,.08);}
+.currency-image-preview--cfa{box-shadow:inset 0 0 0 3px rgba(13,110,253,.08);}
+.currency-image-preview--empty{
+	flex-direction:column;
+	gap:.15rem;
+	font-size:.7rem;
+	font-weight:700;
+}
+.currency-image-preview-button{
+	position:relative;
+	width:100%;
+	height:100%;
+	padding:0;
+	border:0;
+	background:transparent;
+	cursor:zoom-in;
+}
+.currency-image-preview-button img{
+	width:100%;
+	height:100%;
+	object-fit:contain;
+	padding:4px;
+}
+.currency-image-zoom-hint{
+	position:absolute;
+	right:4px;
+	bottom:4px;
+	padding:.2rem .35rem;
+	border-radius:5px;
+	background:rgba(0,0,0,.72);
+	color:#fff;
+	font-size:.65rem;
+	opacity:0;
+	transition:opacity .15s ease;
+}
+.currency-image-preview-button:hover .currency-image-zoom-hint,
+.currency-image-preview-button:focus-visible .currency-image-zoom-hint{opacity:1;}
+.currency-image-preview-button:focus-visible{
+	outline:2px solid var(--bs-primary);
+	outline-offset:-2px;
+	border-radius:8px;
+}
+.currency-image-controls{min-width:0;}
+.currency-image-title{
+	display:flex;
+	flex-direction:column;
+	gap:.15rem;
+	margin-bottom:.5rem;
+}
+.currency-image-upload{font-size:.78rem;}
+.currency-image-remove{margin-top:.45rem;}
+.currency-image-modal .modal-content{border-radius:16px;}
+.currency-image-modal .modal-body{
+	display:flex;
+	justify-content:center;
+	padding:1rem;
+	background:var(--bs-tertiary-bg);
+}
+.currency-image-modal-preview{
+	display:block;
+	width:auto;
+	max-width:100%;
+	max-height:75vh;
+	object-fit:contain;
+}
+@media(max-width:576px){
+	.currency-images-intro{align-items:flex-start;flex-direction:column;}
+	.currency-image-group{padding:.8rem;}
+	.currency-image-list{grid-template-columns:1fr;}
+}
