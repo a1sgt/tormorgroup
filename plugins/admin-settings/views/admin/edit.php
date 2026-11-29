@@ -969,7 +969,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 				</div>
 			</div>
 
-	 		<div class="progress my-1 d-none">
+			<div class="progress settings-save-progress my-1 d-none">
 	 			<div class="progress-bar" style="width:0%">0%</div>
 	 		</div>
 
@@ -1448,6 +1448,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 
 					let myform = new FormData();
 					for (var i = 0; i < inputs.length; i++) {
+						if(!inputs[i].name) continue;
 
 						if(inputs[i].type == 'file'){
 							if(inputs[i].name === 'image' && image_added){
@@ -1480,8 +1481,8 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 						}
 					}
 
-					let progressWrap = form.querySelector('.progress');
-					let prog = form.querySelector('.progress-bar');
+					let progressWrap = form.querySelector('.settings-save-progress');
+					let prog = progressWrap ? progressWrap.querySelector('.progress-bar') : null;
 					if(progressWrap && prog){
 						prog.style.width = '0%';
 						prog.setAttribute('aria-valuenow', '0');
@@ -1489,6 +1490,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 						progressWrap.classList.remove('d-none');
 					}
 
+					if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.beginSave();
 					page.uploading = true;
 					let xhr = new XMLHttpRequest();
 
@@ -1498,17 +1500,20 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 						if(xhr.status >= 200 && xhr.status < 300){
 							page.handleResult(xhr.responseText);
 						}else{
+							if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
 							page.showRequestError('The server returned HTTP ' + xhr.status + '. Please try again or contact an administrator.');
 						}
 					});
 					xhr.addEventListener('error', function(){
 						page.uploading = false;
 						if(progressWrap) progressWrap.classList.add('d-none');
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
 						page.showRequestError('The settings could not reach the server. Check your connection and try again.');
 					});
 					xhr.addEventListener('timeout', function(){
 						page.uploading = false;
 						if(progressWrap) progressWrap.classList.add('d-none');
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
 						page.showRequestError('Saving settings took too long and timed out. Please try again.');
 					});
 
@@ -1522,6 +1527,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 						prog.style.width = percent + '%';
 						prog.setAttribute('aria-valuenow', String(percent));
 						prog.textContent = 'Uploading... ' + percent + '%';
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.updateProgress(percent);
 					});
 					xhr.upload.addEventListener('load', function(){
 						if(!prog) return;
@@ -1558,6 +1564,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 					try {
 						obj = page.parseResponse(result);
 					} catch(error) {
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
 						let preview = String(result || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
 						let detail = preview
 							? '<div class="mb-2">The server response was:</div><pre style="white-space:pre-wrap;text-align:left;max-height:12rem;overflow:auto;">' + page.escapeHtml(preview) + '</pre>'
@@ -1573,6 +1580,7 @@ $plugin_route = (string)($vars['plugin_route'] ?? 'settings');
 					}
 					if(obj !== null && typeof obj == 'object')
 					{
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave(obj);
 						let msg = (obj.message || '').toString();
 						if(obj.success)
 						{

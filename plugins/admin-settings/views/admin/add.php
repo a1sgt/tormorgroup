@@ -572,7 +572,7 @@
 				</div>
 			</div>
 
-	 		<div class="progress my-1 d-none">
+			<div class="progress settings-save-progress my-1 d-none">
 	 			<div class="progress-bar" style="width:0%">0%</div>
 	 		</div>
 
@@ -1028,10 +1028,11 @@
 						return;
 					}
 
-					let inputs = e.currentTarget.querySelectorAll("input,select,textarea");
+					let form = e.currentTarget;
+					let inputs = form.querySelectorAll("input,select,textarea");
 
-				let progressWrap = document.querySelector('.progress');
-				let prog = document.querySelector('.progress-bar');
+				let progressWrap = form.querySelector('.settings-save-progress');
+				let prog = progressWrap ? progressWrap.querySelector('.progress-bar') : null;
 				if(progressWrap && prog){
 					prog.style.width = '0%';
 					prog.innerHTML = 'Saving...' + '0%';
@@ -1040,6 +1041,7 @@
 
 					let myform = new FormData();
 					for (var i = 0; i < inputs.length; i++) {
+						if(!inputs[i].name) continue;
 
 						if(inputs[i].type == 'file'){
 							if(inputs[i].name === 'image' && image_added){
@@ -1073,6 +1075,7 @@
 						}
 					}
 
+					if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.beginSave();
 					page.uploading = true;
 					let xhr = new XMLHttpRequest();
 
@@ -1081,12 +1084,29 @@
 						if(xhr.readyState == 4)
 						{
 							page.uploading = false;
+							if(xhr.status == 0) return;
+							if(progressWrap) progressWrap.classList.add('d-none');
 							if(xhr.status == 200)
 							{
 								page.handleResult(xhr.responseText);
+							}else{
+								if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
+								showSwal({icon:'error', title:'Could not save', html:'The server returned HTTP ' + xhr.status + '. Please try again.'});
 							}
 
 						}
+					});
+					xhr.addEventListener('error', function(){
+						page.uploading = false;
+						if(progressWrap) progressWrap.classList.add('d-none');
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
+						showSwal({icon:'error', title:'Could not save', html:'The settings could not reach the server. Check your connection and try again.'});
+					});
+					xhr.addEventListener('timeout', function(){
+						page.uploading = false;
+						if(progressWrap) progressWrap.classList.add('d-none');
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
+						showSwal({icon:'error', title:'Could not save', html:'Saving settings took too long and timed out. Please try again.'});
 					});
 
 					xhr.upload.addEventListener('progress',function(e){
@@ -1095,21 +1115,31 @@
 						if(e && e.total){
 							percent = Math.round((e.loaded / e.total) * 100);
 						}
-						let prog = document.querySelector('.progress-bar');
+						let prog = form.querySelector('.settings-save-progress .progress-bar');
 						if(!prog) return;
 						prog.style.width = percent + '%';
 						prog.innerHTML = 'Saving...' + percent + '%';
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.updateProgress(percent);
 					});
 	 
-					let url = e.currentTarget.getAttribute('action') || '';
+					let url = form.getAttribute('action') || '';
 					xhr.open('post',url,true);
+					xhr.timeout = 120000;
 					xhr.send(myform);
 				},
 
 				handleResult: function(result)
 				{
 					console.log(result);
-					let obj = JSON.parse(result);
+					let obj;
+					try{
+						obj = JSON.parse(result);
+					}catch(error){
+						if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave({success:false});
+						showSwal({icon:'error', title:'Could not save', html:'The server returned an invalid response. Reload the page and try again.'});
+						return;
+					}
+					if(window.CurrencyImagesSettings) window.CurrencyImagesSettings.finishSave(obj);
 					if(typeof obj == 'object')
 					{
 						let msg = (obj.message || '').toString();
