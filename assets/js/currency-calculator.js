@@ -510,7 +510,16 @@
     return panel.querySelector('strong');
   }
 
+  function isCurrencyCalculatorModal(modal) {
+    if (modal.classList.contains('app-currency-calculator-modal')) return true;
+    return Array.from(modal.querySelectorAll('table')).some(table =>
+      table.querySelector('tbody tr[data-denomination] .count-input') &&
+      table.querySelector('tbody tr[data-denomination] .volume-input')
+    );
+  }
+
   function updateExpectedAmountHeader(modal, trigger = null) {
+    if (!isCurrencyCalculatorModal(modal)) return;
     if (modal.dataset.hideExpectedAmount === 'true') return;
     if (modal.querySelector('#currencyExpectedAmount')) return;
     const amountElement = ensureExpectedAmountHeader(modal);

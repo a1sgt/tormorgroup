@@ -138,28 +138,35 @@ html[data-bs-theme="dark"] .app-currency-calculator-modal {
 
 .app-currency-expected-total {
   display: grid;
+  justify-items: end;
   flex: 0 0 auto;
-  gap: .12rem;
-  min-width: 142px;
+  gap: .18rem;
+  min-width: 164px;
   margin-left: auto;
-  padding: .45rem .7rem;
-  border: 1px solid rgba(255, 255, 255, .24);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, .1);
+  padding: .5rem .8rem;
+  border: 1px solid rgba(226, 189, 89, .52);
+  border-left: 3px solid var(--cc-gold);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(226, 189, 89, .2), rgba(255, 255, 255, .08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 4px 12px rgba(0, 0, 0, .12);
   text-align: right;
 }
 
 .app-currency-expected-total__label {
   color: rgba(255, 255, 255, .74);
-  font-size: .64rem;
-  font-weight: 700;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
 
 .app-currency-expected-total__amount {
-  color: #fff;
-  font-size: .98rem;
+  color: #ffe28a;
+  font-size: 1.12rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.1;
+  text-shadow: 0 1px 8px rgba(226, 189, 89, .2);
 }
 
 .app-currency-calculator-modal .btn-close {
@@ -624,8 +631,9 @@ html[data-bs-theme="dark"] .app-currency-total-footer__error {
   .app-currency-expected-total {
     width: 100%;
     min-width: 0;
-    margin-left: 0;
-    text-align: left;
+    margin-left: auto;
+    justify-items: end;
+    text-align: right;
   }
   .app-currency-calculator-modal .modal-dialog {
     width: calc(100vw - 1rem);

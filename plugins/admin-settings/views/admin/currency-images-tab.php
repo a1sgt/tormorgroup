@@ -278,7 +278,6 @@ $selectBadgeJsVersion = filemtime(ROOTPATH . 'plugins/backoffice/assets/js/selec
 		const nextMissingButton = root.querySelector('#currencyImageNextMissing');
 		const navigationStatus = root.querySelector('#currencyImageNavigationStatus');
 		const settingsForm = root.closest('form');
-		const settingsSubmitButton = document.getElementById('settingsSaveButton');
 		let savingControls = [];
 		let nextMissingIndex = -1;
 		let activeModalCard = null;
@@ -735,10 +734,7 @@ $selectBadgeJsVersion = filemtime(ROOTPATH . 'plugins/backoffice/assets/js/selec
 			nextCard.querySelector('.currency-image-upload').focus({preventScroll:true});
 			navigationStatus.textContent = 'Showing missing image for ' + nextCard.dataset.label + '.';
 		});
-		discardButton.addEventListener('click', function(){
-			if(!pending.size || !window.confirm('Discard all pending currency image uploads, removals, and restores?')){
-				return;
-			}
+		function discardPendingChanges(){
 			cards.forEach(function(card){
 				clearPendingFile(card);
 				const removeInput = card.querySelector('.currency-image-remove input');
@@ -757,17 +753,48 @@ $selectBadgeJsVersion = filemtime(ROOTPATH . 'plugins/backoffice/assets/js/selec
 			updateDashboard();
 			updateFilters();
 			updatePendingSummary();
+		}
+		discardButton.addEventListener('click', function(){
+			if(!pending.size) return;
+			if(window.Swal && typeof window.Swal.fire === 'function'){
+				window.Swal.fire({
+					icon: 'warning',
+					title: 'Discard image changes?',
+					text: 'Pending uploads, removals, and restores will be cleared.',
+					showCancelButton: true,
+					confirmButtonText: 'Discard changes',
+					cancelButtonText: 'Keep editing',
+					buttonsStyling: false,
+					customClass: {
+						confirmButton: 'btn btn-danger me-2',
+						cancelButton: 'btn btn-outline-secondary',
+					},
+					reverseButtons: true,
+					focusCancel: true,
+				}).then(function(result){
+					if(result.isConfirmed) discardPendingChanges();
+				});
+				return;
+			}
+			if(window.confirm('Discard all pending currency image uploads, removals, and restores?')){
+				discardPendingChanges();
+			}
 		});
 		saveButton.addEventListener('click', function(){
-			if(!settingsForm || !settingsSubmitButton){
+			if(!settingsForm){
 				pendingSummary.textContent = 'Could not find the Admin Settings form. Reload the page before saving.';
 				return;
 			}
 			if(typeof settingsForm.requestSubmit === 'function'){
-				settingsForm.requestSubmit(settingsSubmitButton);
-			}else{
-				settingsSubmitButton.click();
+				settingsForm.requestSubmit();
+				return;
 			}
+			const settingsSubmitButton = document.getElementById('settingsSaveButton');
+			if(settingsSubmitButton){
+				settingsSubmitButton.click();
+				return;
+			}
+			settingsForm.dispatchEvent(new Event('submit', {bubbles:true, cancelable:true}));
 		});
 		window.addEventListener('beforeunload', function(event){
 			if(!pending.size) return;
