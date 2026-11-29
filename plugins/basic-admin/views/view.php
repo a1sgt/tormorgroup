@@ -1440,20 +1440,20 @@
     }
 
     #drawerContent .cashdrawer-denomination-section {
-        --cashdrawer-denomination-accent: #16834a;
-        --cashdrawer-denomination-soft: rgba(22, 131, 74, 0.1);
+        --cashdrawer-denomination-accent: var(--bs-success-text-emphasis, #16834a);
+        --cashdrawer-denomination-soft: var(--bs-success-bg-subtle, rgba(22, 131, 74, 0.1));
         margin-top: 1rem;
         overflow: hidden;
-        border: 1px solid rgba(22, 131, 74, 0.24);
+        border: 1px solid color-mix(in srgb, var(--cashdrawer-denomination-accent) 30%, var(--bs-border-color));
         border-radius: 14px;
         background: var(--bs-body-bg);
         box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
     }
 
     #drawerContent .cashdrawer-denomination-section--cfa {
-        --cashdrawer-denomination-accent: #7250b5;
-        --cashdrawer-denomination-soft: rgba(114, 80, 181, 0.11);
-        border-color: rgba(114, 80, 181, 0.26);
+        --cashdrawer-denomination-accent: var(--cc-cfa-note-border, #2e7fb7);
+        --cashdrawer-denomination-soft: var(--cc-cfa-note-highlight, #d2e8f7);
+        border-color: color-mix(in srgb, var(--cashdrawer-denomination-accent) 32%, var(--bs-border-color));
     }
 
     #drawerContent .cashdrawer-denomination-heading {
@@ -1519,11 +1519,12 @@
         color: var(--cashdrawer-denomination-accent);
         font-size: 0.66rem;
         letter-spacing: 0.07em;
+        text-transform: uppercase;
     }
 
     #drawerContent .cashdrawer-denomination-table tbody tr {
         border-bottom: 1px solid rgba(127, 127, 127, 0.12);
-        transition: background-color 0.15s ease;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     #drawerContent .cashdrawer-denomination-table tbody tr:nth-child(even) > * {
@@ -1532,6 +1533,12 @@
 
     #drawerContent .cashdrawer-denomination-table tbody tr:hover > * {
         background-color: var(--cashdrawer-denomination-soft);
+    }
+
+    #drawerContent .cashdrawer-denomination-table tbody td {
+        padding: 0.65rem 0.75rem;
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
     }
 
     #drawerContent .cashdrawer-denomination-index {
@@ -1564,14 +1571,19 @@
         background: transparent;
     }
 
+    #drawerContent .cashdrawer-denomination-value .app-currency-label {
+        color: var(--cashdrawer-denomination-accent);
+        font-size: 0.88rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
     #drawerContent .cashdrawer-denomination-count {
         display: inline-block;
         min-width: 2.1rem;
-        padding: 0.2rem 0.45rem;
-        border-radius: 999px;
-        background: var(--cashdrawer-denomination-soft);
-        color: var(--cashdrawer-denomination-accent);
-        font-weight: 800;
+        color: var(--bs-emphasis-color, var(--bs-body-color));
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
         text-align: center;
     }
 
@@ -1579,6 +1591,7 @@
         color: var(--cashdrawer-denomination-accent);
         font-weight: 800;
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
     }
 
     #drawerContent .cashdrawer-denomination-total th {
@@ -1587,6 +1600,13 @@
         background: var(--cashdrawer-denomination-soft);
         color: var(--cashdrawer-denomination-accent);
         font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #drawerContent .cashdrawer-denomination-table tbody tr {
+            transition: none;
+        }
     }
 
     @media (max-width: 767.98px) {

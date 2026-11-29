@@ -186,13 +186,34 @@ html[data-bs-theme="dark"] .app-currency-calculator-modal {
   --bs-table-bg: transparent;
 }
 
-.app-currency-calculator-table thead tr:first-child {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+.app-currency-calculator-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  margin-bottom: .45rem;
+  background: var(--cc-page);
+}
+
+.app-currency-calculator-table thead tr {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) minmax(6rem, 0.8fr) minmax(8rem, 1fr);
+  gap: .6rem;
+  padding: 0 .5rem;
+}
+
+.app-currency-calculator-table thead th {
+  min-width: 0;
+  padding: .2rem .25rem;
+  color: var(--cc-muted);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.app-currency-calculator-table thead th:not(:first-child) {
+  text-align: right;
 }
 
 .app-currency-calculator-modal table.app-currency-calculator-table tbody {
@@ -219,13 +240,13 @@ html[data-bs-theme="dark"] .app-currency-calculator-modal {
 
 .app-currency-calculator-table tbody > tr[data-denomination] {
   display: grid;
-  grid-template-columns: minmax(64px, 1fr) minmax(3.75rem, clamp(3.75rem, 8vw, 5.5rem)) minmax(4.75rem, clamp(4.75rem, 12vw, 7.5rem));
+  grid-template-columns: minmax(64px, 1fr) minmax(6rem, 0.8fr) minmax(8rem, 1fr);
   align-items: center;
   gap: .6rem;
   min-width: 0;
   padding: .5rem;
   border: 1px solid var(--cc-line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--cc-surface);
   box-shadow: 0 2px 6px rgba(26, 54, 38, .035);
   transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
@@ -238,12 +259,26 @@ html[data-bs-theme="dark"] .app-currency-calculator-modal {
   box-shadow: 0 7px 18px rgba(26, 54, 38, .09);
 }
 
+.app-currency-calculator-table tbody > tr.app-currency-denomination-row--cfa:hover,
+.app-currency-calculator-table tbody > tr.app-currency-denomination-row--cfa:focus-within {
+  border-color: var(--cc-cfa-note-border);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--cc-cfa-note-border) 18%, transparent);
+}
+
 .app-currency-calculator-table tbody > tr[data-denomination] > td {
   min-width: 0;
   padding: 0;
   border: 0;
   background: transparent;
   vertical-align: middle;
+}
+
+.app-currency-calculator-table tbody > tr[data-denomination] > td:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .35rem;
 }
 
 .app-currency-visual {
@@ -254,7 +289,7 @@ html[data-bs-theme="dark"] .app-currency-calculator-modal {
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--cc-line);
-  border-radius: 7px;
+  border-radius: 5px;
   background: var(--cc-field);
   box-shadow: 0 2px 4px rgba(18, 45, 28, .1);
 }
@@ -350,7 +385,7 @@ html[data-bs-theme="dark"] .app-currency-calculator-modal {
 
 .app-currency-visual--coin {
   width: 42px;
-  justify-self: center;
+  align-self: flex-start;
   border: 3px double var(--cc-coin-border);
   border-radius: 50%;
   background: radial-gradient(circle at 33% 28%, color-mix(in srgb, var(--cc-coin-fill) 72%, white), var(--cc-coin-fill) 68%);
@@ -413,12 +448,18 @@ html[data-bs-theme="dark"] .app-currency-visual--coin.app-currency-visual--cfa {
 
 .app-currency-label {
   display: block;
-  margin-top: .22rem;
+  max-width: 100%;
+  margin-top: 0;
   color: var(--cc-ink);
-  font-size: .75rem;
+  font-size: .78rem;
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-currency-calculator-table tbody > tr[data-denomination] > td:first-child .app-currency-label {
+  text-align: left;
 }
 
 .app-currency-denomination-display {
@@ -431,6 +472,7 @@ html[data-bs-theme="dark"] .app-currency-visual--coin.app-currency-visual--cfa {
 .app-currency-denomination-display .app-currency-label {
   margin-top: 0;
   text-align: left;
+  white-space: nowrap;
 }
 
 .app-currency-denomination-display--text-only .app-currency-label {
@@ -458,13 +500,27 @@ html[data-bs-theme="dark"] .app-currency-visual--coin.app-currency-visual--cfa {
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  height: 40px;
-  padding: .3rem .25rem;
+  height: 46px;
+  padding: .4rem .65rem;
   border: 1px solid var(--cc-line) !important;
   border-radius: 7px !important;
-  font-size: .8rem;
+  font-size: .9rem;
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  text-align: right;
+}
+
+.app-currency-calculator-table .count-input:focus-visible,
+.app-currency-calculator-table .volume-input:focus-visible {
+  border-color: var(--cc-note-border) !important;
+  outline: 3px solid color-mix(in srgb, var(--cc-note-highlight) 72%, transparent);
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+
+.app-currency-calculator-table tr.app-currency-denomination-row--cfa .count-input:focus-visible,
+.app-currency-calculator-table tr.app-currency-denomination-row--cfa .volume-input:focus-visible {
+  border-color: var(--cc-cfa-note-border) !important;
+  outline-color: color-mix(in srgb, var(--cc-cfa-note-highlight) 72%, transparent);
 }
 
 .app-currency-calculator-table .count-input {
@@ -484,12 +540,15 @@ html[data-bs-theme="dark"] .app-currency-visual--coin.app-currency-visual--cfa {
 }
 
 .app-currency-calculator-modal .modal-footer {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
   flex: 0 0 auto;
   border: 0;
   background: var(--cc-surface);
+  box-shadow: 0 -8px 18px rgba(17, 47, 35, .08);
 }
 
 .app-currency-calculator-modal .modal-footer .btn {
@@ -503,20 +562,22 @@ html[data-bs-theme="dark"] .app-currency-visual--coin.app-currency-visual--cfa {
   width: 100%;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: stretch;
   gap: .55rem;
-  padding: .6rem .75rem;
+  padding: .7rem .8rem;
   border: 1px solid var(--cc-line);
   border-radius: 9px;
   background: var(--cc-highlight);
   color: var(--cc-ink);
+  box-shadow: 0 3px 10px rgba(17, 47, 35, .08);
 }
 
 .app-currency-total-footer__item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: .35rem .5rem;
+  gap: .15rem .5rem;
+  width: 100%;
   min-width: 0;
 }
 
@@ -529,11 +590,14 @@ html[data-bs-theme="dark"] .app-currency-visual--coin.app-currency-visual--cfa {
 
 .app-currency-total-footer__amount {
   color: var(--cc-ink);
-  font-size: 1rem;
+  font-size: 1.15rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .app-currency-total-footer__item small {
+  grid-column: 1 / -1;
   color: var(--cc-muted);
   font-size: .68rem;
 }
@@ -575,9 +639,141 @@ html[data-bs-theme="dark"] .app-currency-total-footer__error {
     gap: .45rem;
   }
   .app-currency-calculator-table tbody > tr[data-denomination] {
-    grid-template-columns: 72px minmax(0, .8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(64px, .8fr) minmax(5rem, .9fr) minmax(6.25rem, 1.1fr);
     gap: .4rem;
     padding: .4rem;
+  }
+
+  .app-currency-calculator-table thead tr {
+    grid-template-columns: minmax(64px, .8fr) minmax(5rem, .9fr) minmax(6.25rem, 1.1fr);
+    gap: .4rem;
+    padding: 0 .4rem;
+  }
+
+  .app-currency-calculator-table thead th {
+    padding-inline: .15rem;
+    font-size: .62rem;
+  }
+
+  .app-currency-visual--note {
+    max-width: 100%;
+    height: 44px;
+  }
+
+  .app-currency-visual--coin {
+    width: 40px;
+    height: 40px;
+  }
+
+  .app-currency-label {
+    font-size: .72rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .app-currency-calculator-table tbody > tr[data-denomination],
+  .app-currency-calculator-table thead tr {
+    grid-template-columns: minmax(0, .8fr) minmax(4.25rem, .9fr) minmax(5.25rem, 1.1fr);
+    gap: .3rem;
+  }
+
+  .app-currency-calculator-table tbody > tr[data-denomination] {
+    padding: .35rem;
+  }
+
+  .app-currency-calculator-table tbody > tr[data-denomination] > td:first-child .app-currency-visual--note {
+    min-width: 0 !important;
+  }
+
+  .app-currency-calculator-table .count-input,
+  .app-currency-calculator-table .volume-input {
+    height: 44px;
+    padding-inline: .4rem;
+  }
+
+  .app-currency-calculator-table thead th {
+    font-size: .57rem;
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-currency-calculator-table tbody > tr[data-denomination],
+  .app-currency-calculator-table tbody > tr[data-denomination]:hover,
+  .app-currency-calculator-table tbody > tr[data-denomination]:focus-within {
+    transition: none;
+    transform: none;
+  }
+}
+
+.cashdrawer-denominations-table {
+  --bs-table-bg: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashdrawer-denominations-table thead th {
+  color: var(--bs-secondary-color);
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.cashdrawer-denominations-table tbody td,
+.cashdrawer-denominations-table tfoot th {
+  padding: .65rem .75rem;
+  vertical-align: middle;
+}
+
+.cashdrawer-denominations-table tbody td:nth-child(3),
+.cashdrawer-denominations-table tbody td:nth-child(4),
+.cashdrawer-denominations-table tfoot th:nth-last-child(-n + 2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashdrawer-denominations-table tbody td:nth-child(3) {
+  color: var(--bs-body-color);
+  font-weight: 650;
+}
+
+.cashdrawer-denominations-table .cashdrawer-denomination-index {
+  color: var(--bs-secondary-color);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashdrawer-denominations-table--cfa .cashdrawer-denomination-index {
+  color: var(--cc-cfa-note-ink);
+}
+
+.cashdrawer-denominations-table tbody td:nth-child(4) {
+  color: var(--bs-emphasis-color, var(--bs-body-color));
+  font-weight: 750;
+}
+
+.cashdrawer-denominations-table tfoot th {
+  border-top: 2px solid var(--cashdrawer-table-accent, var(--bs-success, #198754));
+  background: color-mix(in srgb, var(--cashdrawer-table-accent, var(--bs-success, #198754)) 9%, var(--bs-body-bg));
+  color: var(--bs-emphasis-color, var(--bs-body-color));
+  font-weight: 800;
+}
+
+.cashdrawer-denominations-table--cfa {
+  --cashdrawer-table-accent: var(--cc-cfa-note-border);
+}
+
+.cashdrawer-denominations-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 575.98px) {
+  .cashdrawer-denominations-table tbody td,
+  .cashdrawer-denominations-table tfoot th {
+    padding: .55rem .5rem;
   }
 }
 

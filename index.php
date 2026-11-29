@@ -469,8 +469,14 @@ add_action('before_controller', function () {
             $cashPickupCanApprove = \CashpickupPermissions\can_assign_customer_payout($db, $userId);
         }
         $cashPickupApproverPredicate = $cashPickupCanApprove
-            ? '(cp.approval_assigned_to = :uid OR COALESCE(cp.approval_assigned_to,0) <= 0)'
+            ? 'cp.approval_assigned_to = :uid'
             : '1 = 0';
+        $cashPickupAgentPendingPredicate = $cashPickupCanApprove
+            ? '1 = 0'
+            : "(
+                cp.assigned_user_id = :uid
+                OR (COALESCE(cp.assigned_user_id,0) = 0 AND cp.created_by = :uid)
+            )";
 
         $checks = [
             ['label' => 'Backoffice Requests', 'table' => 'requests', 'sql' => "SELECT COUNT(id) AS c FROM requests WHERE (deleted IS NULL OR deleted = 0) AND LOWER(TRIM(COALESCE(transaction_status,''))) = 'pending' AND assigned = :uid"],
@@ -480,6 +486,15 @@ add_action('before_controller', function () {
                 FROM cashpickups cp
                 WHERE (cp.deleted IS NULL OR cp.deleted = 0)
                 AND LOWER(TRIM(COALESCE(cp.approval_status,'pending'))) = 'pending'
+                AND (
+                    LOWER(TRIM(COALESCE(cp.transaction_status,''))) NOT IN ('approved','denied','rejected','cancelled','canceled','reversed','completed','paid')
+                    OR (
+                        LOWER(TRIM(COALESCE(cp.transaction_status,''))) = 'approved'
+                        AND LOWER(TRIM(COALESCE(cp.transaction_side,''))) = 'pay'
+                        AND cp.confirmed_by IS NOT NULL AND cp.confirmed_by != ''
+                        AND COALESCE(cp.amount_paid_out,0) > 0
+                    )
+                )
                 AND (
                     (
                         LOWER(TRIM(COALESCE(cp.transaction_side,''))) = 'receive'
@@ -500,10 +515,7 @@ add_action('before_controller', function () {
                                 OR LOWER(TRIM(p.approval_status)) IN ('approved','pending')
                             )
                         ) < COALESCE(cp.amount_involved,0)
-                        AND (
-                            cp.assigned_user_id = :uid
-                            OR (COALESCE(cp.assigned_user_id,0) = 0 AND cp.created_by = :uid)
-                        )
+                        AND {$cashPickupAgentPendingPredicate}
                     )
                     OR (
                         {$cashPickupApproverPredicate}
@@ -542,6 +554,13 @@ add_action('before_controller', function () {
             ['label' => 'Ezwich', 'table' => 'ezwichs', 'sql' => "SELECT COUNT(id) AS c FROM ezwichs WHERE (deleted IS NULL OR deleted = 0) AND LOWER(TRIM(COALESCE(transaction_status,''))) = 'pending' AND created_by = :uid"],
             ['label' => 'SIMs', 'table' => 'sims', 'sql' => "SELECT COUNT(id) AS c FROM sims WHERE (deleted IS NULL OR deleted = 0) AND LOWER(TRIM(COALESCE(transaction_status,''))) = 'pending' AND (created_by = :uid OR assigned = :uid)"],
         ];
+
+        if ($cashPickupCanApprove) {
+            $checks = array_values(array_filter(
+                $checks,
+                static fn(array $check): bool => $check['label'] !== 'Cash Pickup'
+            ));
+        }
 
         foreach ($checks as $check) {
             if (!$db->table_exists([$check['table']])) {

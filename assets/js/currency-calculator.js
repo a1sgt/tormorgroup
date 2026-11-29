@@ -70,7 +70,7 @@
 
   function setCoinPlaceholder(visual, denomination, currency) {
     visual.classList.add('app-currency-visual--coin-placeholder');
-    visual.removeAttribute('aria-hidden');
+    visual.setAttribute('aria-hidden', 'true');
     Object.assign(visual.style, {
       display: 'grid',
       width: '42px',
@@ -93,7 +93,7 @@
 
   function setNotePlaceholder(visual, denomination, currency) {
     visual.classList.add('app-currency-visual--note-placeholder');
-    visual.removeAttribute('aria-hidden');
+    visual.setAttribute('aria-hidden', 'true');
     Object.assign(visual.style, {
       display: 'grid',
       width: '100%',
@@ -123,8 +123,8 @@
       display: 'grid',
       width: '100%',
       minWidth: '64px',
-      maxWidth: '160px',
-      height: '42px',
+      maxWidth: '112px',
+      height: '48px',
       boxSizing: 'border-box',
       placeItems: 'center',
       overflow: 'hidden',
@@ -210,24 +210,31 @@
     if (!countInput || !volumeInput) return;
 
     volumeInput.placeholder = '0.00';
+    countInput.inputMode = 'numeric';
+    countInput.autocomplete = 'off';
+    volumeInput.inputMode = 'decimal';
     if (!volumeInput.value.trim()) {
       const count = parseFloat(countInput.value) || 0;
       volumeInput.value = (parseFloat(denomination) * count).toFixed(2);
     }
 
     const currency = currencyFor(modal, row);
+    row.classList.toggle('app-currency-denomination-row--cfa', currency === 'CFA');
     const label = firstCell.querySelector('.visually-hidden')?.textContent.trim() || firstCell.textContent.trim();
     const accessibleLabel = currency === 'CFA'
       ? `CFA ${formatDenomination(denomination)}`
       : Number(denomination) < 1
         ? `${Math.round(Number(denomination) * 100)} pesewas`
         : `GH¢ ${formatDenomination(denomination)}`;
+    countInput.setAttribute('aria-label', `Count of ${accessibleLabel}`);
+    volumeInput.setAttribute('aria-label', `Amount for ${accessibleLabel}`);
     const value = Number(denomination);
     const looksLikeCoin = /(?:p|pesewas?)\s*$/i.test(label)
       || (currency === 'CFA' && value <= 500)
       || (currency === 'GHS' && value < 1);
     const isGhsWholeDenominationNote = currency === 'GHS' && (value === 1 || value === 2);
     const isCoin = !isGhsWholeDenominationNote && (coinSection || looksLikeCoin);
+    firstCell.classList.toggle('app-currency-denomination-cell--coin', isCoin);
     const imagePath = configured[currency]?.[denomination]
       || (!isCoin ? defaults[currency]?.[denomination] : '')
       || '';
@@ -286,8 +293,29 @@
     denominationLabel.textContent = accessibleLabel;
 
     firstCell.replaceChildren(...(visual ? [visual, denominationLabel] : [denominationLabel]));
-    countInput.setAttribute('aria-label', `Count of ${accessibleLabel}`);
-    volumeInput.setAttribute('aria-label', `Amount for ${accessibleLabel}`);
+  }
+
+  function ensureTableHeaders(table) {
+    let head = table.tHead;
+    if (!head) {
+      head = document.createElement('thead');
+      table.insertBefore(head, table.firstChild);
+    }
+
+    let row = head.rows[0];
+    if (!row) {
+      row = head.insertRow();
+    }
+
+    const headers = ['Denomination', 'Count', 'Amount'];
+    row.replaceChildren();
+    headers.forEach(text => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = text;
+      row.appendChild(cell);
+    });
+    row.classList.add('app-currency-column-headings');
   }
 
   function updateModalTotals(modal) {
@@ -331,7 +359,7 @@
       amount.className = 'app-currency-total-footer__amount';
       amount.textContent = `${currency} ${total.amount.toFixed(2)}`;
       const count = document.createElement('small');
-      count.textContent = `${total.count} notes/coins`;
+      count.textContent = `${total.count} ${total.count === 1 ? 'note/coin' : 'notes/coins'}`;
       item.append(label, amount, count);
       totalRow.appendChild(item);
     });
@@ -513,6 +541,7 @@
     tables.forEach(table => {
       table.classList.add('app-currency-calculator-table');
       Object.assign(table.style, { display: 'block', width: '100%' });
+      ensureTableHeaders(table);
       const body = table.querySelector('tbody');
       if (body) {
         Object.assign(body.style, { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '.65rem' });
@@ -522,7 +551,6 @@
         if (row.matches('tr[data-denomination]')) {
           Object.assign(row.style, {
             display: 'grid',
-            gridTemplateColumns: 'minmax(64px, 1fr) minmax(3.75rem, clamp(3.75rem, 8vw, 5.5rem)) minmax(4.75rem, clamp(4.75rem, 12vw, 7.5rem))',
             alignItems: 'center',
             gap: '.6rem',
             minWidth: '0',

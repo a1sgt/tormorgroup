@@ -977,14 +977,14 @@ window.toggleDenoHistoryModal = function() {
         <div class="section-title">
             <i class="fa fa-coins"></i> Denominations Breakdown
         </div>
-        <div class="table-responsive">
-            <table class="table table-striped table-hover table-sm mb-0">
+        <div class="table-responsive cashdrawer-denominations-table-wrap">
+            <table class="table table-striped table-hover table-sm mb-0 cashdrawer-denominations-table">
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Denomination</th>
-                        <th>Count</th>
-                        <th>Volume</th>
+                        <th scope="col">#</th>
+                        <th scope="col">Denomination</th>
+                        <th scope="col">Count</th>
+                        <th scope="col">Volume</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -992,7 +992,7 @@ window.toggleDenoHistoryModal = function() {
                         <?php foreach ($denominations as $rRow): $id++; ?>
                             <tr>
                                 <td>
-                                    <span class="badge bg-warning text-black rounded-circle"><?= $id ?></span>
+                                    <span class="cashdrawer-denomination-index"><?= $id ?></span>
                                 </td>
                                 <td><span data-currency-denomination-display="true" data-currency="GHS" data-denomination="<?= number_format((float)$rRow->denomination, 2, '.', '') ?>">GHS <?= number_format($rRow->denomination, 2) ?></span></td>
                                 <td><?= esc($rRow->count ?? '') ?></td>
@@ -1034,20 +1034,20 @@ window.toggleDenoHistoryModal = function() {
                 <div class="section-title">
                     <i class="fa fa-coins"></i> CFA Denominations Breakdown
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-striped table-hover table-sm mb-0">
+                <div class="table-responsive cashdrawer-denominations-table-wrap">
+                    <table class="table table-striped table-hover table-sm mb-0 cashdrawer-denominations-table cashdrawer-denominations-table--cfa">
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Denomination (CFA)</th>
-                                <th>Count</th>
-                                <th>Volume (CFA)</th>
+                                <th scope="col">#</th>
+                                <th scope="col">Denomination (CFA)</th>
+                                <th scope="col">Count</th>
+                                <th scope="col">Volume (CFA)</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php $cid = 1; foreach ($cfa_denominations as $cRow): $cid++; ?>
                                 <tr>
-                                    <td><span class="badge bg-info text-black rounded-circle"><?= $cid ?></span></td>
+                                    <td><span class="cashdrawer-denomination-index"><?= $cid ?></span></td>
                                     <td><span data-currency-denomination-display="true" data-currency="CFA" data-denomination="<?= number_format((float)($cRow->denomination ?? 0), 0, '.', '') ?>"><?= number_format($cRow->denomination ?? 0, 0) ?> CFA</span></td>
                                     <td><?= esc($cRow->count ?? '') ?></td>
                                     <td><?= number_format($cRow->volume ?? 0, 2) ?> CFA</td>
